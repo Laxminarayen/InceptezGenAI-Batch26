@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Notebook Walkthrough · WordRepresentations.ipynb</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root{ --paper:#F6F0E1; --paper-2:#EDE3CC; --paper-3:#E4D8BC; --ink:#20283A; --ink-soft:#4E5670; --ink-faint:#7C7A63; --line: rgba(32,40,58,.16); --accent:#6B4FA0; --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif; --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace; }
+  @media (prefers-color-scheme: dark){ :root{ --paper:#161A24; --paper-2:#1E2432; --paper-3:#272E40; --ink:#EFE9DA; --ink-soft:#B9BECC; --ink-faint:#8C8F7E; --line: rgba(239,233,218,.16); --accent:#B49AE0; } }
+  *{box-sizing:border-box;}
+  body{ margin:0; font-family:var(--font); background:var(--paper); color:var(--ink); -webkit-font-smoothing:antialiased; line-height:1.65; }
+  .wrap{max-width:900px; margin:0 auto; padding:clamp(24px,5vw,56px) clamp(18px,4vw,32px) 90px;}
+  .kicker{font-size:.76rem; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:var(--accent);}
+  h1{font-size:clamp(1.8rem,4vw,2.5rem); font-weight:900; letter-spacing:-0.01em; margin:8px 0 10px;}
+  .abstract{color:var(--ink-soft); font-size:1.02rem; margin-bottom:10px; max-width:720px;}
+  .related-links{display:flex; flex-wrap:wrap; gap:10px; margin:16px 0 36px;}
+  .related-links a{display:inline-flex; align-items:center; gap:8px; font-size:.88rem; font-weight:700; color:var(--ink); background:var(--paper-2); border:1px solid var(--line); border-radius:999px; padding:9px 18px; text-decoration:none;}
+  .related-links a:hover{border-color:var(--accent); color:var(--accent);}
+  .toc{background:var(--paper-2); border:1px solid var(--line); border-radius:14px; padding:18px 22px; margin-bottom:36px;}
+  .toc-title{font-size:.78rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-faint); margin-bottom:10px;}
+  .toc ol{margin:0; padding-left:20px; columns:2; column-gap:28px;}
+  .toc li{margin-bottom:6px; break-inside:avoid;}
+  .toc a{color:var(--ink-soft); text-decoration:none; font-size:.92rem;}
+  .toc a:hover{color:var(--accent);}
+  @media (max-width:640px){ .toc ol{columns:1;} }
+  h2{font-size:1.3rem; font-weight:900; margin:44px 0 12px; padding-top:18px; border-top:1px solid var(--line); scroll-margin-top:20px;}
+  h2:first-of-type{border-top:none; padding-top:0; margin-top:0;}
+  h2 .num{color:var(--accent); font-variant-numeric:tabular-nums; margin-right:8px; font-size:.9rem;}
+  .cell-tag{display:inline-block; font-size:.68rem; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); background:color-mix(in srgb, var(--accent) 12%, transparent); border-radius:6px; padding:2px 8px; margin-bottom:6px;}
+  p{margin:0 0 12px; color:var(--ink-soft);}
+  p b, li b{color:var(--ink);}
+  ul, ol{margin:0 0 14px; padding-left:22px; color:var(--ink-soft);}
+  li{margin-bottom:7px;}
+  code{background:var(--paper-2); border-radius:5px; padding:1px 6px; font-size:.9em; font-family:var(--mono); color:var(--ink);}
+  pre{background:#10141c; color:#dfe6f2; border:1px solid var(--line); border-radius:12px; padding:16px 18px; overflow-x:auto; margin:10px 0 14px; font-size:.84rem; line-height:1.55; font-family:var(--mono);}
+  pre code{background:none; padding:0; font-size:1em; color:inherit;}
+  pre .cmt{color:#7f8aa0;}
+  pre .kw{color:#c792ea;} pre .fn{color:#82aaff;} pre .str{color:#c3e88d;} pre .num{color:#f78c6c;}
+  .note{background:var(--paper-2); border:1px solid var(--line); border-radius:10px; padding:12px 16px; font-size:.9rem; color:var(--ink-soft); margin:14px 0;}
+  .note b{color:var(--ink);}
+  .note.warn{border-left:4px solid var(--accent);}
+  table{width:100%; border-collapse:collapse; margin:14px 0 18px; font-size:.88rem;}
+  th, td{padding:8px 11px; text-align:left; border:1px solid var(--line); vertical-align:top;}
+  thead th{background:var(--paper-2); font-weight:800; font-size:.74rem; text-transform:uppercase; letter-spacing:.03em; color:var(--ink-soft);}
+  .summary-box{background:var(--paper-2); border:1px solid var(--line); border-radius:14px; padding:18px 22px; margin:16px 0;}
+  .summary-box h3{margin-top:0; color:var(--accent);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">Code Explanation · Generative AI · Class 41</div>
+  <h1>Notebook Walkthrough — <code>WordRepresentations.ipynb</code></h1>
+  <p class="abstract">A line-by-line explanation of the hands-on NLP notebook: the text-preprocessing pipeline (tokenize → stop-word removal → stemming vs lemmatization), building Count / n-gram / TF-IDF tables with scikit-learn, and loading a <b>pretrained Word2Vec</b> model with gensim to measure word similarity and the KING − MAN + WOMAN analogy — ending with why we need RNNs.</p>
+
+  <div class="related-links">
+    <a href="WordRepresentations.ipynb">📓 Open the notebook</a>
+    <a href="classwork-notes.html">📝 Classwork Notes</a>
+    <a href="rnn-textbook-notes.html">📚 RNN Reference</a>
+    <a href="../40.%20Intro%20to%20NLP%2C%20Text%20Representations/nlp-text-representations-textbook-notes.html">📚 Text Representations (Class 40)</a>
+  </div>
+
+  <div class="toc">
+    <div class="toc-title">Contents</div>
+    <ol>
+      <li><a href="#s1">Imports &amp; the review corpus</a></li>
+      <li><a href="#s2">Binary Bag of Words</a></li>
+      <li><a href="#s3">NLTK downloads</a></li>
+      <li><a href="#s4">Stop words + stemming</a></li>
+      <li><a href="#s5">POS tagging + lemmatization</a></li>
+      <li><a href="#s6">n-grams</a></li>
+      <li><a href="#s7">TF-IDF</a></li>
+      <li><a href="#s8">Pretrained Word2Vec (gensim)</a></li>
+      <li><a href="#s9">Similarity &amp; analogy</a></li>
+      <li><a href="#s10">The bridge to RNNs</a></li>
+    </ol>
+  </div>
+
+  <h2 id="s1"><span class="num">Cells 1–2.</span>Imports &amp; the Review Corpus</h2>
+  <span class="cell-tag">setup</span>
+  <pre><code><span class="kw">import</span> numpy <span class="kw">as</span> np, pandas <span class="kw">as</span> pd, matplotlib.pyplot <span class="kw">as</span> plt
+<span class="kw">from</span> sklearn.feature_extraction.text <span class="kw">import</span> CountVectorizer, TfidfVectorizer
+
+sentences = [
+    <span class="str">"Great whey protein"</span>,
+    <span class="str">"The Double Rich Chocolate flavor is surprisingly yummy"</span>,
+    <span class="str">"Good whey protein, good recommendation"</span>,
+    ...
+    <span class="str">"Laxmi ran 10kms yesterday after drinking good product"</span>,
+]</code></pre>
+  <ul>
+    <li>A small corpus of 12 product-review sentences — the "documents" we'll vectorize.</li>
+    <li><code>CountVectorizer</code> and <code>TfidfVectorizer</code> are scikit-learn's text-to-matrix tools (the production versions of what we built by hand in Class 40).</li>
+    <li>The comment <code># Running, Ran, Run → Run</code> previews the day's theme: reducing word forms to a root so "run", "ran", "running" count as one feature.</li>
+  </ul>
+
+  <h2 id="s2"><span class="num">Cells 3–4.</span>Binary Bag of Words</h2>
+  <span class="cell-tag">CountVectorizer(binary=True)</span>
+  <pre><code>count_vectorizer = CountVectorizer(binary=<span class="kw">True</span>)
+count_matrix = count_vectorizer.fit_transform(sentences)
+count_table = pd.DataFrame(count_matrix.toarray(),
+    columns=count_vectorizer.get_feature_names_out(), index=sentences)</code></pre>
+  <ul>
+    <li><b><code>binary=True</code></b> → 1 if a word is present, else 0 (Bag of Words / one-hot presence).</li>
+    <li><b><code>fit_transform</code></b> does two things: <b>fit</b> learns the vocabulary across all sentences; <b>transform</b> encodes each sentence as a row. The result is a sparse matrix; <code>.toarray()</code> makes it dense for display.</li>
+    <li><b><code>get_feature_names_out()</code></b> returns the vocabulary (column names). Wrapping it in a DataFrame gives the readable <b>document-term matrix</b>.</li>
+  </ul>
+  <div class="note">At this point the vocabulary still has the problem the class discussed: "good" and "Good" or "run"/"ran" are separate columns, and common words like "the" are included. The next cells clean that up.</div>
+
+  <h2 id="s3"><span class="num">Cell 5.</span>NLTK Resource Downloads</h2>
+  <span class="cell-tag">nltk.download</span>
+  <pre><code><span class="kw">import</span> nltk
+nltk.download(<span class="str">"stopwords"</span>); nltk.download(<span class="str">"punkt"</span>); nltk.download(<span class="str">"punkt_tab"</span>); nltk.download(<span class="str">"wordnet"</span>)</code></pre>
+  <p>NLTK ships code but downloads its data separately: <b>stopwords</b> (the list of common words), <b>punkt</b> (the sentence/word tokenizer model), and <b>wordnet</b> (the lexical database the lemmatizer uses). Run once per environment.</p>
+
+  <h2 id="s4"><span class="num">Cell 6.</span>Stop-word Removal + Stemming</h2>
+  <span class="cell-tag">PorterStemmer</span>
+  <pre><code>stopwords = nltk.corpus.stopwords.words(<span class="str">"english"</span>)
+sentences_stopremove_rootwords = []
+<span class="kw">for</span> sentence <span class="kw">in</span> sentences:
+    words = nltk.word_tokenize(sentence)                              <span class="cmt"># split into tokens</span>
+    filtered = [w <span class="kw">for</span> w <span class="kw">in</span> words <span class="kw">if</span> w.lower() <span class="kw">not in</span> stopwords]    <span class="cmt"># drop stop words</span>
+    roots = [nltk.stem.PorterStemmer().stem(w) <span class="kw">for</span> w <span class="kw">in</span> filtered]     <span class="cmt"># stem to root</span>
+    sentences_stopremove_rootwords.append(<span class="str">" "</span>.join(roots))</code></pre>
+  <ul>
+    <li><b><code>word_tokenize</code></b> splits a sentence into word tokens (handling punctuation).</li>
+    <li><b>Stop-word filter</b> removes high-frequency, low-information words (<i>the, is, a, of</i>), lower-cased for matching.</li>
+    <li><b><code>PorterStemmer</code></b> is a <b>rule-based root fixer</b>: it chops suffixes by heuristics. Fast, but crude — it can produce non-words (e.g. "surprisingly" → "surprisingli", "recommendation" → "recommend").</li>
+  </ul>
+
+  <h2 id="s5"><span class="num">Cells 10–15.</span>POS Tagging + Lemmatization</h2>
+  <span class="cell-tag">WordNetLemmatizer</span>
+  <pre><code><span class="kw">def</span> <span class="fn">get_wordnet_pos</span>(treebank_tag):          <span class="cmt"># map POS tags to WordNet's</span>
+    <span class="kw">if</span> treebank_tag.startswith(<span class="str">'J'</span>): <span class="kw">return</span> wordnet.ADJ
+    <span class="kw">elif</span> treebank_tag.startswith(<span class="str">'V'</span>): <span class="kw">return</span> wordnet.VERB
+    <span class="kw">elif</span> treebank_tag.startswith(<span class="str">'N'</span>): <span class="kw">return</span> wordnet.NOUN
+    <span class="kw">elif</span> treebank_tag.startswith(<span class="str">'R'</span>): <span class="kw">return</span> wordnet.ADV
+    <span class="kw">else</span>: <span class="kw">return</span> wordnet.NOUN
+
+lemmatizer = nltk.stem.WordNetLemmatizer()
+<span class="kw">def</span> <span class="fn">lemmatize_sentence</span>(words):
+    tagged = pos_tag(words)                       <span class="cmt"># [(word, POS), ...]</span>
+    <span class="kw">return</span> [lemmatizer.lemmatize(w, pos=get_wordnet_pos(tag)) <span class="kw">for</span> w, tag <span class="kw">in</span> tagged]</code></pre>
+  <ul>
+    <li><b>Lemmatization</b> reduces a word to its real dictionary <b>lemma</b> (not a chopped stem): "ran" → "run", "better" → "good". It needs to know the word's <b>part of speech</b>.</li>
+    <li><b><code>pos_tag</code></b> labels each word (noun/verb/adjective…) using Penn Treebank tags; <code>get_wordnet_pos</code> translates those to the four categories WordNet understands.</li>
+    <li><b>Why it matters:</b> <code>lemmatize("ran", 'v')</code> → "run", but <code>lemmatize("ran")</code> (default noun) → "ran". Giving the POS is what makes lemmatization correct.</li>
+  </ul>
+  <div class="note"><b>Stemming vs lemmatization.</b> Stemming is fast rule-chopping that can yield non-words; lemmatization is slower but returns valid dictionary words using POS + WordNet. Both aim to collapse word forms so the vocabulary (and the matrix) is smaller and more meaningful.</div>
+
+  <h2 id="s6"><span class="num">Cells 20–22.</span>n-grams</h2>
+  <span class="cell-tag">ngram_range=(1,2)</span>
+  <pre><code>count_vectorizer = CountVectorizer(ngram_range=(<span class="num">1</span>,<span class="num">2</span>))
+count_matrix = count_vectorizer.fit_transform(sentences_stopremove_rootwords)</code></pre>
+  <p><b><code>ngram_range=(1,2)</code></b> tells CountVectorizer to use both single words (unigrams) and adjacent pairs (bigrams) as features — so "whey protein" becomes its own column alongside "whey" and "protein". This captures a little local word order that plain Bag of Words loses.</p>
+
+  <h2 id="s7"><span class="num">Cells 23–25.</span>TF-IDF</h2>
+  <span class="cell-tag">TfidfVectorizer</span>
+  <pre><code>tfidf_vectorizer = TfidfVectorizer()
+tfidf_matrix = tfidf_vectorizer.fit_transform(sentences_stopremove_rootwords)
+tfidf_table = pd.DataFrame(tfidf_matrix.toarray().round(<span class="num">3</span>),
+    columns=tfidf_vectorizer.get_feature_names_out(), index=...)</code></pre>
+  <p>Same API, but cells now hold <b>TF-IDF weights</b> instead of counts: each word is weighted by how often it appears in a sentence (TF) times how rare it is across the corpus (IDF). Words appearing in almost every review (like "protein" here) get <b>low</b> weight; distinctive words score high — exactly the Class 40 idea, now via scikit-learn.</p>
+
+  <h2 id="s8"><span class="num">Cells 28–34.</span>Pretrained Word2Vec (gensim)</h2>
+  <span class="cell-tag">KeyedVectors</span>
+  <pre><code><span class="kw">from</span> gensim.models <span class="kw">import</span> KeyedVectors
+nltk.download(<span class="str">"word2vec_sample"</span>, quiet=<span class="kw">True</span>)
+model_path = str(find(<span class="str">"models/word2vec_sample/pruned.word2vec.txt"</span>))
+w2v = KeyedVectors.load_word2vec_format(model_path, binary=<span class="kw">False</span>)
+
+word = <span class="str">"cat"</span>
+<span class="kw">if</span> word <span class="kw">in</span> w2v:
+    vector = w2v[word]
+    print(len(vector))          <span class="cmt"># the embedding dimension</span>
+    print(np.round(vector[:<span class="num">10</span>], <span class="num">3</span>))</code></pre>
+  <ul>
+    <li>We don't train Word2Vec here — we <b>load a pretrained model</b> (a sample pruned vector file via NLTK), as <code>KeyedVectors</code>: a lookup from word → dense vector.</li>
+    <li><b><code>w2v["cat"]</code></b> returns the learned embedding; printing its length shows the dimension, and the first 10 numbers show it's a dense real-valued vector.</li>
+    <li>The notebook's own note on "king": these are <b>black-box</b> dimensions — no single number means "royalty" or "poverty"; meaning lives in the geometry of the whole vector, not any one axis.</li>
+  </ul>
+
+  <h2 id="s9"><span class="num">Cells 36–38.</span>Similarity &amp; the Analogy</h2>
+  <span class="cell-tag">similarity · most_similar</span>
+  <pre><code>pairs = [(<span class="str">"cat"</span>,<span class="str">"dog"</span>), (<span class="str">"cat"</span>,<span class="str">"car"</span>), (<span class="str">"car"</span>,<span class="str">"bus"</span>), (<span class="str">"king"</span>,<span class="str">"queen"</span>), (<span class="str">"apple"</span>,<span class="str">"banana"</span>)]
+<span class="kw">for</span> a, b <span class="kw">in</span> pairs:
+    print(a, b, w2v.similarity(a, b))       <span class="cmt"># cosine similarity</span>
+
+w2v.most_similar(positive=[<span class="str">"king"</span>, <span class="str">"woman"</span>], negative=[<span class="str">"man"</span>], topn=<span class="num">5</span>)</code></pre>
+  <ul>
+    <li><b><code>w2v.similarity(a, b)</code></b> is the <b>cosine similarity</b> of two word vectors. "cat"/"dog" and "car"/"bus" score high (same neighbourhoods); "cat"/"car" scores lower — the semantic clustering from Class 40, now measured.</li>
+    <li><b><code>most_similar(positive=["king","woman"], negative=["man"])</code></b> does the famous <b>vector arithmetic</b>: king − man + woman ≈ <b>queen</b>. Relationships are directions in the embedding space.</li>
+  </ul>
+
+  <h2 id="s10"><span class="num">Cells 39–41.</span>The Bridge to RNNs</h2>
+  <span class="cell-tag">why sequences</span>
+  <pre><code><span class="cmt"># Q1: will cat and dog have the same high similarity with one-hot?</span>
+<span class="cmt"># No. One-hot has no context learnt, only presence.</span>
+
+<span class="cmt"># "river bank" vs "bank account" vs "banking on you"</span>
+<span class="cmt"># How can a neural network account for word ORDER and CONTEXT?</span></code></pre>
+  <ul>
+    <li><b>One-hot vs embeddings:</b> one-hot vectors are all equidistant — "cat" is no closer to "dog" than to "car" — because they encode only presence, not learned context. Word2Vec's similarity comes from learning which words share contexts.</li>
+    <li><b>The remaining gap:</b> "bank" means different things in "river bank" vs "bank account". A single static vector per word can't disambiguate by <b>context and order</b>.</li>
+    <li>That question — <i>how can a network account for word order and context?</i> — is exactly what <b>RNNs</b> (today's lecture) answer: read the words in sequence, carrying a hidden-state memory. See the <a href="rnn-textbook-notes.html">RNN reference notes</a>.</li>
+  </ul>
+
+  <div class="summary-box">
+    <h3>In one paragraph</h3>
+    <p>The notebook runs the full classical NLP pipeline on a small review corpus: tokenize, remove stop words, and reduce word forms with <b>stemming</b> (fast rule-chopping) or <b>lemmatization</b> (POS-aware, dictionary-correct), then build <b>Count</b>, <b>n-gram</b>, and <b>TF-IDF</b> matrices with scikit-learn. It then loads a <b>pretrained Word2Vec</b> model via gensim to show dense embeddings, <b>cosine similarity</b> (cat≈dog, car≈bus), and the <b>king − man + woman ≈ queen</b> analogy. It closes by motivating the next step: static vectors can't handle word <b>order and context</b> ("river bank" vs "bank account") — which is why we move to <b>RNNs</b>.</p>
+  </div>
+</div>
+</body>
+</html>

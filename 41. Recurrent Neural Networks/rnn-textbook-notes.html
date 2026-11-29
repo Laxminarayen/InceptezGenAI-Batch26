@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Recurrent Neural Networks — Reference Notes</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root{ --paper:#F6F0E1; --paper-2:#EDE3CC; --paper-3:#E4D8BC; --ink:#20283A; --ink-soft:#4E5670; --ink-faint:#7C7A63; --line: rgba(32,40,58,.16); --accent:#6B4FA0; --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif; --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace; }
+  @media (prefers-color-scheme: dark){ :root{ --paper:#161A24; --paper-2:#1E2432; --paper-3:#272E40; --ink:#EFE9DA; --ink-soft:#B9BECC; --ink-faint:#8C8F7E; --line: rgba(239,233,218,.16); --accent:#B49AE0; } }
+  *{box-sizing:border-box;}
+  body{ margin:0; font-family:var(--font); background:var(--paper); color:var(--ink); -webkit-font-smoothing:antialiased; line-height:1.65; }
+  .wrap{max-width:860px; margin:0 auto; padding:clamp(24px,5vw,56px) clamp(18px,4vw,32px) 90px;}
+  .kicker{font-size:.76rem; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:var(--accent);}
+  h1{font-size:clamp(1.8rem,4vw,2.5rem); font-weight:900; letter-spacing:-0.01em; margin:8px 0 10px;}
+  .abstract{color:var(--ink-soft); font-size:1.02rem; margin-bottom:10px; max-width:680px;}
+  .related-links{display:flex; flex-wrap:wrap; gap:10px; margin:16px 0 36px;}
+  .related-links a{display:inline-flex; align-items:center; gap:8px; font-size:.88rem; font-weight:700; color:var(--ink); background:var(--paper-2); border:1px solid var(--line); border-radius:999px; padding:9px 18px; text-decoration:none;}
+  .related-links a:hover{border-color:var(--accent); color:var(--accent);}
+  .toc{background:var(--paper-2); border:1px solid var(--line); border-radius:14px; padding:18px 22px; margin-bottom:36px;}
+  .toc-title{font-size:.78rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-faint); margin-bottom:10px;}
+  .toc ol{margin:0; padding-left:20px; columns:2; column-gap:28px;}
+  .toc li{margin-bottom:6px; break-inside:avoid;}
+  .toc a{color:var(--ink-soft); text-decoration:none; font-size:.92rem;}
+  .toc a:hover{color:var(--accent);}
+  @media (max-width:640px){ .toc ol{columns:1;} }
+  h2{font-size:1.4rem; font-weight:900; margin:48px 0 14px; padding-top:18px; border-top:1px solid var(--line); scroll-margin-top:20px;}
+  h2:first-of-type{border-top:none; padding-top:0; margin-top:0;}
+  h2 .num{color:var(--accent); font-variant-numeric:tabular-nums; margin-right:8px;}
+  h3{font-size:1.06rem; font-weight:800; margin:24px 0 8px; color:var(--accent);}
+  p{margin:0 0 12px; color:var(--ink-soft);}
+  p b, li b{color:var(--ink);}
+  ul, ol{margin:0 0 14px; padding-left:22px; color:var(--ink-soft);}
+  li{margin-bottom:6px;}
+  .formula{background:var(--paper-2); border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:10px; padding:14px 18px; margin:14px 0; font-weight:700; color:var(--ink); font-size:1.02rem;}
+  .formula .sub{display:block; font-weight:500; font-size:.86rem; color:var(--ink-faint); margin-top:4px;}
+  table{width:100%; border-collapse:collapse; margin:14px 0 18px; font-size:.9rem;}
+  th, td{padding:9px 12px; text-align:left; border:1px solid var(--line); vertical-align:top;}
+  thead th{background:var(--paper-2); font-weight:800; font-size:.76rem; text-transform:uppercase; letter-spacing:.03em; color:var(--ink-soft);}
+  .note{background:var(--paper-2); border:1px solid var(--line); border-radius:10px; padding:12px 16px; font-size:.9rem; color:var(--ink-soft); margin:14px 0;}
+  .note b{color:var(--ink);}
+  .note.warn{border-left:4px solid var(--accent);}
+  code{background:var(--paper-2); border-radius:5px; padding:1px 6px; font-size:.9em; font-family:var(--mono);}
+  pre{background:#10141c; color:#dfe6f2; border:1px solid var(--line); border-radius:12px; padding:16px 18px; overflow-x:auto; margin:14px 0 18px; font-size:.86rem; line-height:1.55; font-family:var(--mono);}
+  pre code{background:none; padding:0; font-size:1em; color:inherit;}
+  pre .cmt{color:#7f8aa0;}
+  .pill-row{display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 20px;}
+  .pill{background:var(--paper-2); border:1px solid var(--line); border-radius:999px; padding:6px 14px; font-size:.82rem; font-weight:700; color:var(--ink);}
+  .summary-box{background:var(--paper-2); border:1px solid var(--line); border-radius:14px; padding:18px 22px; margin:16px 0;}
+  .summary-box h3{margin-top:0;}
+  .fig{margin:20px 0 22px; background:var(--paper-2); border:1px solid var(--line); border-radius:14px; padding:18px 18px 10px;}
+  .fig svg{display:block; width:100%; height:auto;}
+  .fig figcaption{font-size:.82rem; color:var(--ink-faint); margin-top:12px; text-align:center; line-height:1.5;}
+  .fig text{font-family:var(--font);}
+  .fig .lbl{font-size:13px; font-weight:800; fill:var(--ink);}
+  .fig .lbl-s{font-size:12px; font-weight:600; fill:var(--ink-soft);}
+  .fig .lbl-f{font-size:11px; font-weight:600; fill:var(--ink-faint);}
+  .fig .teal{stroke:#3B6E63;} .fig .amber{stroke:#B0670C;} .fig .blue{stroke:#1E6FA8;} .fig .purple{stroke:#6B4FA0;}
+  .fig .f-teal{fill:#3B6E63;} .fig .f-amber{fill:#B0670C;} .fig .f-blue{fill:#1E6FA8;} .fig .f-purple{fill:#6B4FA0;}
+  @media (prefers-color-scheme: dark){
+    .fig .teal{stroke:#6FB3A3;} .fig .amber{stroke:#E0A24C;} .fig .blue{stroke:#5CA6DE;} .fig .purple{stroke:#B49AE0;}
+    .fig .f-teal{fill:#6FB3A3;} .fig .f-amber{fill:#E0A24C;} .fig .f-blue{fill:#5CA6DE;} .fig .f-purple{fill:#B49AE0;}
+  }
+  .fig .box{fill:var(--paper-3); stroke:var(--line); stroke-width:1.4;}
+  .fig .flow{stroke:var(--ink-soft); stroke-width:1.6; fill:none;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">Reference Notes · Generative AI</div>
+  <h1>Recurrent Neural Networks</h1>
+  <p class="abstract">Word vectors are static, but language is a sequence where order carries meaning. This chapter introduces the RNN — a network with a hidden-state memory that reads a sequence step by step, out = f(current input, previous state) — its forward recurrence, how shared weights are trained with backpropagation through time, and how it pairs with word vectors for sentiment classification.</p>
+
+  <div class="related-links">
+    <a href="classwork-notes.html">📝 Classwork Notes (Day 41 write-up)</a>
+    <a href="rnn-slides.html">🖥️ Slide Deck (live RNN-unroll demo)</a>
+    <a href="word-representations-code-explanation.html">📓 Code explanation (notebook)</a>
+    <a href="../40.%20Intro%20to%20NLP%2C%20Text%20Representations/nlp-text-representations-textbook-notes.html">📚 NLP &amp; Text Representations (Class 40)</a>
+  </div>
+
+  <div class="toc">
+    <div class="toc-title">Contents</div>
+    <ol>
+      <li><a href="#s1">The Missing Ingredient</a></li>
+      <li><a href="#s2">Sequential Data</a></li>
+      <li><a href="#s3">Global vs Temporal</a></li>
+      <li><a href="#s4">The RNN Idea</a></li>
+      <li><a href="#s5">The Unrolled Recurrence</a></li>
+      <li><a href="#s6">The Forward Pass</a></li>
+      <li><a href="#s7">Shared Weights</a></li>
+      <li><a href="#s8">Backprop Through Time</a></li>
+      <li><a href="#s9">Word Vectors + RNN</a></li>
+      <li><a href="#s10">Summary</a></li>
+    </ol>
+  </div>
+
+  <h2 id="s1"><span class="num">1.</span>The Missing Ingredient</h2>
+  <p>Word2Vec gave us a vector for each word — "I love this movie" becomes four vectors. But those are <b>static word representations</b>: a word has the same vector wherever it appears. Two sentences expose the problem:</p>
+  <ul>
+    <li>"The dog chased a man."</li>
+    <li>"The man chased the dog."</li>
+  </ul>
+  <p>Identical words, <b>opposite meaning</b> — the difference is <b>order</b>. We need a network that <b>processes words in the order of usage</b>.</p>
+
+  <h2 id="s2"><span class="num">2.</span>Sequential Data</h2>
+  <div class="formula">Sequential data = data arranged in a particular order, where the <b>order of observation carries useful information</b>.<span class="sub">Current understanding depends on earlier information.</span></div>
+  <table>
+    <thead><tr><th>Domain</th><th>The sequence</th></tr></thead>
+    <tbody>
+      <tr><td><b>NLP</b></td><td>word₁ → word₂ → word₃</td></tr>
+      <tr><td><b>Banking</b></td><td>transaction₁ → transaction₂ → transaction₃</td></tr>
+      <tr><td><b>Stock market</b></td><td>price at 9am → 10am → 11am</td></tr>
+      <tr><td><b>Speech</b></td><td>sound at 10:25am → 10:30am → …</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="s3"><span class="num">3.</span>Global vs Temporal</h2>
+  <p>A plain fully-connected NN processes the whole input at once. Feed it a sentence and it produces a <b>global</b> snapshot — order-blind. An RNN instead builds a <b>temporal</b> view, reading one element at a time and carrying a memory forward.</p>
+
+  <figure class="fig">
+    <svg viewBox="0 0 640 200" role="img" aria-label="Left: a plain neural network takes all words at once into one global output. Right: an RNN reads words one at a time, passing a hidden state forward.">
+      <!-- plain NN -->
+      <text class="lbl f-amber" x="160" y="24" text-anchor="middle">Plain NN — global, order-blind</text>
+      <g class="lbl-s" text-anchor="middle" fill="var(--ink)">
+        <rect x="30" y="44" width="52" height="20" class="box"/><text x="56" y="55">I</text>
+        <rect x="30" y="70" width="52" height="20" class="box"/><text x="56" y="81">own</text>
+        <rect x="30" y="96" width="52" height="20" class="box"/><text x="56" y="107">cat</text>
+        <rect x="30" y="122" width="52" height="20" class="box"/><text x="56" y="133">fur</text>
+        <circle cx="170" cy="78" r="14" class="box"/><circle cx="170" cy="112" r="14" class="box"/>
+        <rect x="240" y="78" width="44" height="26" class="box" style="stroke:#B0670C;stroke-width:2;"/><text x="262" y="95">ŷ</text>
+      </g>
+      <g stroke="var(--line)">
+        <line x1="82" y1="54" x2="156" y2="78"/><line x1="82" y1="80" x2="156" y2="78"/><line x1="82" y1="106" x2="156" y2="112"/><line x1="82" y1="132" x2="156" y2="112"/>
+        <line x1="184" y1="78" x2="240" y2="88"/><line x1="184" y1="112" x2="240" y2="96"/>
+      </g>
+      <text class="lbl-f" x="160" y="168" text-anchor="middle">all words mixed at once</text>
+      <!-- divider -->
+      <line x1="330" y1="34" x2="330" y2="160" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="4 5"/>
+      <!-- RNN -->
+      <text class="lbl f-blue" x="490" y="24" text-anchor="middle">RNN — temporal, carries memory</text>
+      <g class="lbl-s" text-anchor="middle" fill="var(--ink)">
+        <rect x="356" y="64" width="54" height="40" class="box" style="stroke:#1E6FA8;"/><text x="383" y="86">h₁</text>
+        <rect x="446" y="64" width="54" height="40" class="box" style="stroke:#1E6FA8;"/><text x="473" y="86">h₂</text>
+        <rect x="536" y="64" width="54" height="40" class="box" style="stroke:#1E6FA8;stroke-width:2;"/><text x="563" y="86">h₃</text>
+      </g>
+      <g fill="var(--ink-soft)">
+        <path class="flow" d="M410,84 H446" style="stroke:#1E6FA8;"/><polygon points="446,84 436,79 436,89" fill="#1E6FA8"/>
+        <path class="flow" d="M500,84 H536" style="stroke:#1E6FA8;"/><polygon points="536,84 526,79 526,89" fill="#1E6FA8"/>
+      </g>
+      <g class="lbl-s" text-anchor="middle" fill="var(--ink-soft)">
+        <text x="383" y="128">“I”</text><text x="473" y="128">“own”</text><text x="563" y="128">“cat”</text>
+      </g>
+      <g stroke="var(--line)"><line x1="383" y1="118" x2="383" y2="106"/><line x1="473" y1="118" x2="473" y2="106"/><line x1="563" y1="118" x2="563" y2="106"/></g>
+      <text class="lbl-f" x="490" y="168" text-anchor="middle">each word updates a running memory</text>
+    </svg>
+    <figcaption><b>Fig 1.</b> A plain NN gives a global perspective; an RNN gives a temporal one, passing a hidden state hₜ from one step to the next so later words are read in the light of earlier ones.</figcaption>
+  </figure>
+
+  <h2 id="s4"><span class="num">4.</span>The RNN Idea</h2>
+  <p><b>Goal:</b> model the current output using the current input <i>and</i> the past.</p>
+  <div class="formula">Simple NN: out = f(input) &nbsp;→&nbsp; RNN: out = f(current input, previous state / memory)<span class="sub">The "previous state" is the hidden state carried from the last timestep — the network's recurrent memory.</span></div>
+
+  <h2 id="s5"><span class="num">5.</span>The Unrolled Recurrence</h2>
+  <p>Draw the same cell once per timestep and connect the hidden states. This is the <b>unrolled</b> RNN:</p>
+
+  <figure class="fig">
+    <svg viewBox="0 0 640 170" role="img" aria-label="An unrolled RNN: h0 feeds the first cell, each cell outputs a hidden state to the next, with word inputs below and a prediction at the end.">
+      <g text-anchor="middle" font-size="12" font-weight="800">
+        <text class="lbl-f" x="40" y="70">h₀=0</text>
+        <rect x="70" y="48" width="70" height="48" class="box" style="stroke:#1E6FA8;stroke-width:2;"/><text class="f-blue" x="105" y="76">RNN</text>
+        <rect x="200" y="48" width="70" height="48" class="box" style="stroke:#1E6FA8;stroke-width:2;"/><text class="f-blue" x="235" y="76">RNN</text>
+        <rect x="330" y="48" width="70" height="48" class="box" style="stroke:#1E6FA8;stroke-width:2;"/><text class="f-blue" x="365" y="76">RNN</text>
+        <rect x="460" y="48" width="70" height="48" class="box" style="stroke:#1E6FA8;stroke-width:2;"/><text class="f-blue" x="495" y="76">RNN</text>
+        <rect x="566" y="54" width="56" height="36" class="box" style="stroke:#6B4FA0;stroke-width:2;"/><text class="f-purple" x="594" y="76">ŷ</text>
+      </g>
+      <g fill="var(--ink-soft)">
+        <path class="flow" d="M44,72 H70"/><polygon points="70,72 60,67 60,77"/>
+        <path class="flow" d="M140,72 H200" style="stroke:#1E6FA8;"/><polygon points="200,72 190,67 190,77" fill="#1E6FA8"/><text class="lbl-f" x="170" y="62" text-anchor="middle">h₁</text>
+        <path class="flow" d="M270,72 H330" style="stroke:#1E6FA8;"/><polygon points="330,72 320,67 320,77" fill="#1E6FA8"/><text class="lbl-f" x="300" y="62" text-anchor="middle">h₂</text>
+        <path class="flow" d="M400,72 H460" style="stroke:#1E6FA8;"/><polygon points="460,72 450,67 450,77" fill="#1E6FA8"/><text class="lbl-f" x="430" y="62" text-anchor="middle">h₃</text>
+        <path class="flow" d="M530,72 H566" style="stroke:#6B4FA0;"/><polygon points="566,72 556,67 556,77" fill="#6B4FA0"/><text class="lbl-f" x="548" y="62" text-anchor="middle">h₄</text>
+      </g>
+      <g class="lbl-s" text-anchor="middle" fill="var(--ink)">
+        <text x="105" y="128">“The”</text><text x="235" y="128">“movie”</text><text x="365" y="128">“is”</text><text x="495" y="128">“good”</text>
+      </g>
+      <g stroke="var(--line)" stroke-width="1.4">
+        <line x1="105" y1="118" x2="105" y2="98"/><line x1="235" y1="118" x2="235" y2="98"/><line x1="365" y1="118" x2="365" y2="98"/><line x1="495" y1="118" x2="495" y2="98"/>
+      </g>
+      <text class="lbl-f" x="320" y="150" text-anchor="middle">x₁ … x₄ : the word vectors (same Wₓ, W_h, b at every box)</text>
+    </svg>
+    <figcaption><b>Fig 2.</b> The unrolled RNN over "The movie is good". h₀ = 0; each cell takes the word vector xₜ and the previous hidden state hₜ₋₁, and emits hₜ. A head on the final state produces ŷ.</figcaption>
+  </figure>
+
+  <h2 id="s6"><span class="num">6.</span>The Forward Pass</h2>
+  <div class="formula">
+    h₁ = tanh(Wₓ·x₁ + W_h·0 + b)<br/>
+    h₂ = tanh(Wₓ·x₂ + W_h·h₁ + b)<br/>
+    h₃ = tanh(Wₓ·x₃ + W_h·h₂ + b)<br/>
+    …<br/>
+    ŷ = softmax(W_y·hₜ + b_y)
+    <span class="sub">tanh is the non-linearity; softmax turns the final hidden state into class probabilities (classification).</span>
+  </div>
+  <p>Each hₜ is the memory after reading t words. The final state hₜ summarises the whole sequence for the prediction head.</p>
+
+  <h2 id="s7"><span class="num">7.</span>Shared Weights</h2>
+  <p>An RNN has only <b>three</b> weight sets — <b>Wₓ</b> (input → hidden), <b>W_h</b> (hidden → hidden), and <b>b</b> (bias) — and they are <b>the same at every timestep</b>. This is what "same feature modelling across time, not mixing different time positions" means: one small cell that must work at every position.</p>
+  <div class="note"><b>Why sharing matters.</b> It keeps the parameter count small and independent of sequence length, and it lets the network apply the <i>same</i> rule whether a word is 2nd or 20th — the model generalises across positions.</div>
+
+  <h2 id="s8"><span class="num">8.</span>Backpropagation Through Time (BPTT)</h2>
+  <p>Training unrolls the network, computes the loss at the end, and sends gradients backward through every timestep — <b>BPTT</b>.</p>
+
+  <figure class="fig">
+    <svg viewBox="0 0 640 150" role="img" aria-label="Backprop through time: the loss at the end sends gradients backward through h3, h2, h1.">
+      <g text-anchor="middle" font-size="12" font-weight="800">
+        <rect x="40" y="44" width="64" height="44" class="box"/><text class="lbl" x="72" y="70">h₁</text>
+        <rect x="190" y="44" width="64" height="44" class="box"/><text class="lbl" x="222" y="70">h₂</text>
+        <rect x="340" y="44" width="64" height="44" class="box"/><text class="lbl" x="372" y="70">h₃</text>
+        <rect x="490" y="44" width="80" height="44" class="box" style="stroke:#C23B3B;stroke-width:2;"/><text x="530" y="70" style="fill:#C23B3B;font-weight:800;">Loss</text>
+      </g>
+      <!-- backward arrows -->
+      <g fill="#C23B3B">
+        <path d="M490,66 H404" fill="none" stroke="#C23B3B" stroke-width="2"/><polygon points="404,66 414,61 414,71"/>
+        <path d="M340,66 H254" fill="none" stroke="#C23B3B" stroke-width="2"/><polygon points="254,66 264,61 264,71"/>
+        <path d="M190,66 H104" fill="none" stroke="#C23B3B" stroke-width="2"/><polygon points="104,66 114,61 114,71"/>
+      </g>
+      <text class="lbl-f" x="320" y="112" text-anchor="middle" style="fill:#C23B3B;">∂L/∂h₁ = (∂L/∂h₃)(∂h₃/∂h₂)(∂h₂/∂h₁) — chain rule across time</text>
+    </svg>
+    <figcaption><b>Fig 3.</b> BPTT. The loss depends on every hidden state; gradients flow backward through time by the chain rule. Because weights are shared, each weight's gradient sums contributions from all steps.</figcaption>
+  </figure>
+
+  <div class="formula">
+    aₜ = Wₓ·xₜ + W_h·hₜ₋₁ + b, &nbsp; hₜ = tanh(aₜ), &nbsp; δₜ = ∂L/∂aₜ<br/>
+    ∂L/∂Wₓ = Σₜ δₜ·xₜᵀ &nbsp;·&nbsp; ∂L/∂W_h = Σₜ δₜ·hₜ₋₁ᵀ &nbsp;·&nbsp; ∂L/∂b = Σₜ δₜ
+    <span class="sub">The gradient of each shared weight is a <b>sum over all timesteps</b>; the optimizer then takes one step.</span>
+  </div>
+  <div class="note warn"><b>The weakness.</b> Multiplying many <code>∂hₜ/∂hₜ₋₁</code> terms through a long sequence makes gradients <b>vanish</b> (or explode), so a plain RNN struggles to remember long-range context — the motivation for LSTMs.</div>
+
+  <h2 id="s9"><span class="num">9.</span>Word Vectors + RNN</h2>
+  <p>The practical recipe for sentence (sentiment) classification: <b>embed</b> each word into its Word2Vec vector, <b>recur</b> over the vectors in order so the hidden state accumulates the sentence's meaning, then <b>classify</b> the final state with a softmax head.</p>
+  <pre><code><span class="cmt"># conceptually</span>
+h = 0
+for word in sentence:
+    x = embedding[word]            <span class="cmt"># Word2Vec vector</span>
+    h = tanh(Wx @ x + Wh @ h + b)  <span class="cmt"># same Wx, Wh, b every step</span>
+y = softmax(Wy @ h + by)           <span class="cmt"># positive / negative</span></code></pre>
+
+  <h2 id="s10"><span class="num">10.</span>Summary</h2>
+  <div class="summary-box">
+    <h3>The whole idea, in one paragraph</h3>
+    <p>Word vectors are <b>static</b>, but language is a <b>sequence</b> where order carries meaning ("dog chased man" ≠ "man chased dog"). An <b>RNN</b> reads a sequence step by step and carries a <b>hidden-state memory</b>: out = f(current input, previous state), with hₜ = tanh(Wₓ·xₜ + W_h·hₜ₋₁ + b) and a softmax head on the final state. The <b>same three weight sets</b> (Wₓ, W_h, b) are reused at every timestep, and they're trained by <b>backpropagation through time</b>, where each weight's gradient sums contributions across all steps. Paired with word vectors, an RNN can read a sentence in order and classify its sentiment. Its weakness — vanishing gradients over long sequences — is what <b>LSTMs</b> fix next.</p>
+  </div>
+  <div class="pill-row">
+    <span class="pill">Sequential data</span>
+    <span class="pill">Hidden state</span>
+    <span class="pill">Recurrent memory</span>
+    <span class="pill">out = f(input, prev state)</span>
+    <span class="pill">tanh</span>
+    <span class="pill">Shared weights</span>
+    <span class="pill">BPTT</span>
+    <span class="pill">Vanishing gradients</span>
+    <span class="pill">→ LSTM</span>
+  </div>
+</div>
+</body>
+</html>

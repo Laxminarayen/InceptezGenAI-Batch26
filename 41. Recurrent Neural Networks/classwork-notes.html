@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Classwork Notes · Recurrent Neural Networks</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root{ --paper:#F6F0E1; --paper-2:#EDE3CC; --paper-3:#E4D8BC; --ink:#20283A; --ink-soft:#4E5670; --ink-faint:#7C7A63; --line: rgba(32,40,58,.16); --accent:#6B4FA0; --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  @media (prefers-color-scheme: dark){ :root{ --paper:#161A24; --paper-2:#1E2432; --paper-3:#272E40; --ink:#EFE9DA; --ink-soft:#B9BECC; --ink-faint:#8C8F7E; --line: rgba(239,233,218,.16); --accent:#B49AE0; } }
+  *{box-sizing:border-box;}
+  body{ margin:0; font-family:var(--font); background:var(--paper); color:var(--ink); -webkit-font-smoothing:antialiased; line-height:1.6; }
+  .wrap{max-width:840px; margin:0 auto; padding:clamp(24px,5vw,56px) clamp(18px,4vw,32px) 80px;}
+  .kicker{font-size:.76rem; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:var(--accent);}
+  h1{font-size:clamp(1.7rem,4vw,2.4rem); font-weight:900; letter-spacing:-0.01em; margin:8px 0 6px;}
+  .subtitle{color:var(--ink-soft); font-size:1rem; margin-bottom:8px;}
+  .pdf-link{display:inline-flex; align-items:center; gap:8px; margin:14px 10px 34px 0; font-size:.9rem; font-weight:700; color:var(--ink); background:var(--paper-2); border:1px solid var(--line); border-radius:999px; padding:9px 18px; text-decoration:none;}
+  .pdf-link:hover{border-color:var(--accent); color:var(--accent);}
+  h2{font-size:1.35rem; font-weight:900; margin:44px 0 14px; padding-top:16px; border-top:1px solid var(--line);}
+  h2:first-of-type{border-top:none; padding-top:0; margin-top:0;}
+  h3{font-size:1.05rem; font-weight:800; margin:22px 0 8px; color:var(--accent);}
+  p{margin:0 0 12px; color:var(--ink-soft);}
+  p b, li b{color:var(--ink);}
+  ul, ol{margin:0 0 14px; padding-left:22px; color:var(--ink-soft);}
+  li{margin-bottom:6px;}
+  .formula{background:var(--paper-2); border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:10px; padding:14px 18px; margin:14px 0; font-weight:700; color:var(--ink); font-size:1.02rem;}
+  .formula .sub{display:block; font-weight:500; font-size:.86rem; color:var(--ink-faint); margin-top:4px;}
+  table{width:100%; border-collapse:collapse; margin:14px 0 18px; font-size:.9rem;}
+  th, td{padding:8px 10px; text-align:left; border:1px solid var(--line);}
+  th{background:var(--paper-2); font-weight:800; font-size:.76rem; text-transform:uppercase; letter-spacing:.03em; color:var(--ink-soft);}
+  tr.hl td{background:color-mix(in srgb, var(--accent) 10%, transparent); font-weight:800;}
+  .note{background:var(--paper-2); border:1px solid var(--line); border-radius:10px; padding:12px 16px; font-size:.9rem; color:var(--ink-soft); margin:14px 0;}
+  .note b{color:var(--ink);}
+  .agenda{display:flex; flex-wrap:wrap; gap:10px; margin:14px 0 20px;}
+  .agenda span{background:var(--paper-2); border:1px solid var(--line); border-radius:999px; padding:8px 16px; font-size:.86rem; font-weight:700; color:var(--ink);}
+  code{background:var(--paper-2); border-radius:5px; padding:1px 6px; font-size:.92em; font-family:var(--mono);}
+  pre{background:#10141c; color:#dfe6f2; border-radius:12px; padding:16px 18px; overflow-x:auto; margin:14px 0 18px; font-size:.85rem; line-height:1.55; font-family:var(--mono);}
+  pre code{background:none; padding:0;}
+  pre .cmt{color:#7f8aa0;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">Day 41 · Classwork Notes · Generative AI</div>
+  <h1>Recurrent Neural Networks (RNNs)</h1>
+  <p class="subtitle">Word2Vec gave each word a vector — but a sentence is a sequence, and order carries meaning. RNNs add the missing ingredient: a network that reads words in order and carries a running memory. Output = f(current input, previous state), trained by backpropagation through time.</p>
+  <a class="pdf-link" href="Classwork.pdf" target="_blank">📄 Handwritten notes (PDF)</a>
+  <a class="pdf-link" href="WordRepresentations.ipynb" target="_blank">📓 Notebook: Word Representations (hands-on)</a>
+
+  <h2>Agenda</h2>
+  <div class="agenda">
+    <span>From word vectors to sequences</span>
+    <span>Sequential data</span>
+    <span>Why RNN not NN</span>
+    <span>The RNN recurrence</span>
+    <span>Forward pass</span>
+    <span>Backprop through time (BPTT)</span>
+    <span>Next: LSTMs</span>
+  </div>
+
+  <h2>Recap: Word Vectors — and the Missing Ingredient</h2>
+  <p>Word2Vec gave word representations: "I love this movie" → each word becomes a vector (e.g. I = [0.8, 0.1…], movie = [0.7, 0.6, −1.8…]). But these are <b>static word representations</b> — the vector for a word is the same regardless of position.</p>
+  <ul>
+    <li><b>Sentence 1:</b> "The dog chased a man."</li>
+    <li><b>Sentence 2:</b> "The man chased the dog."</li>
+  </ul>
+  <p>Same words, <b>opposite meaning</b> — the difference is <b>order</b>. The missing pieces:</p>
+  <ol>
+    <li>Word vectors are <b>static</b>.</li>
+    <li>We <b>need a network that processes words in the order of usage</b>.</li>
+  </ol>
+
+  <h2>Part I: What Is Sequential Data?</h2>
+  <div class="formula">Sequential data = data arranged in a particular order, where the <b>order of observation carries useful information</b>.<span class="sub">For sequential data, the current understanding depends on earlier information.</span></div>
+  <table>
+    <thead><tr><th>Domain</th><th>Sequence</th></tr></thead>
+    <tbody>
+      <tr><td><b>NLP</b></td><td>word₁ → word₂ → word₃</td></tr>
+      <tr><td><b>Banking</b></td><td>transaction₁ → transaction₂ → transaction₃</td></tr>
+      <tr><td><b>Stock market</b></td><td>price at 9am → 10am → 11am</td></tr>
+      <tr><td><b>Speech</b></td><td>sound at 10:25am → 10:30am → …</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Part II: Why RNN Instead of NN?</h2>
+  <p>A plain NN processes the input through <b>fully-connected layers</b> all at once. Feed it "I own a cat. Cat has black fur" and it produces a <b>global perspective</b>, not a <b>temporal</b> one — it can't model that a word depends on the previous one.</p>
+  <ul>
+    <li>A fully-connected NN gives a <b>global</b> snapshot of the whole input.</li>
+    <li>An RNN gives a <b>temporal</b> view: <b>recurrent memory</b>, word₁ → word₂ → word₃, carrying state forward.</li>
+    <li>We want the <b>same feature modelling across time</b> — and <i>not</i> mixing up different time positions.</li>
+  </ul>
+
+  <h2>Part III: The RNN</h2>
+  <p><b>Goal:</b> to model the current output. An RNN's output depends on the current input <b>and the previous states</b>:</p>
+  <div class="formula">
+    Simple NN: &nbsp; out = f(input)<br/>
+    RNN: &nbsp; out = f(current input, previous states / memory)
+  </div>
+  <p>Unroll the network across time. Start with h₀ = 0; each step mixes the current word with the carried memory through a <b>tanh</b> non-linearity:</p>
+  <div class="formula">
+    h₁ = tanh(Wₓ·x₁ + W_h·(0) + b)<br/>
+    h₂ = tanh(Wₓ·x₂ + W_h·h₁ + b)<br/>
+    h₃ = tanh(Wₓ·x₃ + W_h·h₂ + b)<br/>
+    ŷ &nbsp;= softmax(W_y·hₜ + b_y) &nbsp; (classification)
+    <span class="sub">x₁ = "The" (word vector, e.g. 300-dim), x₂ = "movie", … Each hₜ is the memory after reading t words.</span>
+  </div>
+  <div class="note"><b>Shared weights.</b> The <i>same</i> Wₓ, W_h and b are applied at <b>every</b> timestep — one small cell reused across the whole sequence. Each box in the unrolled diagram is the same RNN at a different time.</div>
+
+  <h2>Part IV: Training — Backpropagation Through Time (BPTT)</h2>
+  <p>There are only three weight sets to learn: <b>Wₓ, W_h, b</b>. As in any network, Backprop goes loss → gradients → weight update; but here we <b>unroll through time</b> first. For "I love Python" (h₁ → h₂ → h₃ → ŷ), the loss at the end flows backward through every step:</p>
+  <div class="formula">
+    L = loss(ŷ, y)<br/>
+    ∂L/∂h₁ = (∂L/∂h₃)·(∂h₃/∂h₂)·(∂h₂/∂h₁)
+    <span class="sub">The chain rule stretched across time — "measuring how the loss is affected by the hidden states, and how the states affect each other."</span>
+  </div>
+  <p>Because the weights are <b>shared</b>, each weight's gradient is a <b>sum of contributions from every timestep</b>:</p>
+  <div class="formula">
+    aₜ = Wₓ·xₜ + W_h·hₜ₋₁ + b, &nbsp; hₜ = tanh(aₜ), &nbsp; δₜ = ∂L/∂aₜ<br/>
+    ∂L/∂Wₓ = Σₜ δₜ·xₜᵀ &nbsp;·&nbsp; ∂L/∂W_h = Σₜ δₜ·hₜ₋₁ᵀ &nbsp;·&nbsp; ∂L/∂b = Σₜ δₜ
+  </div>
+  <div class="note"><b>Q: How are weights updated in an RNN?</b> By <b>BPTT</b> — the gradients of the loss w.r.t. the shared weights are accumulated over all timesteps, then the optimizer takes one step.</div>
+
+  <h2>Putting It Together</h2>
+  <p><b>Combine word vectors + RNNs for sentence (sentiment) classification:</b> embed each word → feed the vectors in order → the hidden state accumulates the sentence's meaning → a softmax head predicts the label (e.g. positive / negative).</p>
+
+  <div class="note"><b>Today's hands-on</b> (<a href="WordRepresentations.ipynb">WordRepresentations.ipynb</a>) covered the NLP preprocessing pipeline — CountVectorizer, stop-word removal, stemming vs lemmatization, n-grams, TF-IDF — and loading <b>pretrained Word2Vec</b> (gensim) to measure similarity and the KING − MAN + WOMAN = QUEEN analogy. See the <a href="word-representations-code-explanation.html">line-by-line code explanation</a>.</div>
+  <div class="note"><b>Next:</b> plain RNNs forget long-range context (vanishing gradients through many steps) → <b>LSTMs</b>. Want the diagrams and full derivation? See <a href="rnn-textbook-notes.html">Recurrent Neural Networks — Reference Notes</a>.</div>
+</div>
+</body>
+</html>
