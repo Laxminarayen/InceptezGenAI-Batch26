@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Notebook Walkthrough · LanguageModel_RNN.ipynb</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root{ --paper:#F6F0E1; --paper-2:#EDE3CC; --paper-3:#E4D8BC; --ink:#20283A; --ink-soft:#4E5670; --ink-faint:#7C7A63; --line: rgba(32,40,58,.16); --accent:#6B4FA0; --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif; --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace; }
+  @media (prefers-color-scheme: dark){ :root{ --paper:#161A24; --paper-2:#1E2432; --paper-3:#272E40; --ink:#EFE9DA; --ink-soft:#B9BECC; --ink-faint:#8C8F7E; --line: rgba(239,233,218,.16); --accent:#B49AE0; } }
+  *{box-sizing:border-box;}
+  body{ margin:0; font-family:var(--font); background:var(--paper); color:var(--ink); -webkit-font-smoothing:antialiased; line-height:1.65; }
+  .wrap{max-width:900px; margin:0 auto; padding:clamp(24px,5vw,56px) clamp(18px,4vw,32px) 90px;}
+  .kicker{font-size:.76rem; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:var(--accent);}
+  h1{font-size:clamp(1.8rem,4vw,2.5rem); font-weight:900; letter-spacing:-0.01em; margin:8px 0 10px;}
+  .abstract{color:var(--ink-soft); font-size:1.02rem; margin-bottom:10px; max-width:720px;}
+  .related-links{display:flex; flex-wrap:wrap; gap:10px; margin:16px 0 36px;}
+  .related-links a{display:inline-flex; align-items:center; gap:8px; font-size:.88rem; font-weight:700; color:var(--ink); background:var(--paper-2); border:1px solid var(--line); border-radius:999px; padding:9px 18px; text-decoration:none;}
+  .related-links a:hover{border-color:var(--accent); color:var(--accent);}
+  .toc{background:var(--paper-2); border:1px solid var(--line); border-radius:14px; padding:18px 22px; margin-bottom:36px;}
+  .toc-title{font-size:.78rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-faint); margin-bottom:10px;}
+  .toc ol{margin:0; padding-left:20px; columns:2; column-gap:28px;}
+  .toc li{margin-bottom:6px; break-inside:avoid;}
+  .toc a{color:var(--ink-soft); text-decoration:none; font-size:.92rem;}
+  .toc a:hover{color:var(--accent);}
+  @media (max-width:640px){ .toc ol{columns:1;} }
+  h2{font-size:1.3rem; font-weight:900; margin:44px 0 12px; padding-top:18px; border-top:1px solid var(--line); scroll-margin-top:20px;}
+  h2:first-of-type{border-top:none; padding-top:0; margin-top:0;}
+  h2 .num{color:var(--accent); font-variant-numeric:tabular-nums; margin-right:8px; font-size:.9rem;}
+  .cell-tag{display:inline-block; font-size:.68rem; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); background:color-mix(in srgb, var(--accent) 12%, transparent); border-radius:6px; padding:2px 8px; margin-bottom:6px;}
+  p{margin:0 0 12px; color:var(--ink-soft);}
+  p b, li b{color:var(--ink);}
+  ul, ol{margin:0 0 14px; padding-left:22px; color:var(--ink-soft);}
+  li{margin-bottom:7px;}
+  code{background:var(--paper-2); border-radius:5px; padding:1px 6px; font-size:.9em; font-family:var(--mono); color:var(--ink);}
+  pre{background:#10141c; color:#dfe6f2; border:1px solid var(--line); border-radius:12px; padding:16px 18px; overflow-x:auto; margin:10px 0 14px; font-size:.84rem; line-height:1.55; font-family:var(--mono);}
+  pre code{background:none; padding:0; font-size:1em; color:inherit;}
+  pre .cmt{color:#7f8aa0;}
+  pre .kw{color:#c792ea;} pre .fn{color:#82aaff;} pre .str{color:#c3e88d;} pre .num{color:#f78c6c;}
+  .note{background:var(--paper-2); border:1px solid var(--line); border-radius:10px; padding:12px 16px; font-size:.9rem; color:var(--ink-soft); margin:14px 0;}
+  .note b{color:var(--ink);}
+  .note.warn{border-left:4px solid var(--accent);}
+  table{width:100%; border-collapse:collapse; margin:14px 0 18px; font-size:.88rem;}
+  th, td{padding:8px 11px; text-align:left; border:1px solid var(--line); vertical-align:top;}
+  thead th{background:var(--paper-2); font-weight:800; font-size:.74rem; text-transform:uppercase; letter-spacing:.03em; color:var(--ink-soft);}
+  .summary-box{background:var(--paper-2); border:1px solid var(--line); border-radius:14px; padding:18px 22px; margin:16px 0;}
+  .summary-box h3{margin-top:0; color:var(--accent);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">Code Explanation · Generative AI · Class 42</div>
+  <h1>Notebook Walkthrough — <code>LanguageModel_RNN.ipynb</code></h1>
+  <p class="abstract">A cell-by-cell explanation of the main teaching notebook: building a word vocabulary, an <b>RNN sentiment classifier</b> (embedding → RNN → final state → 2 scores), and then a <b>next-word language model</b> (every state → a score over the whole vocabulary), trained self-supervised by shifting the text one step.</p>
+
+  <div class="related-links">
+    <a href="LanguageModel_RNN.ipynb">📓 Open the notebook</a>
+    <a href="classwork-notes.html">📝 Classwork Notes</a>
+    <a href="language-modelling-rnn-textbook-notes.html">📚 Reference Notes</a>
+    <a href="Skincare_Reviews_Full_75K_RNN_Sentiment_T4.ipynb">📓 75K skincare project (self-documented)</a>
+  </div>
+
+  <div class="toc">
+    <div class="toc-title">Contents</div>
+    <ol>
+      <li><a href="#s1">Setup &amp; why RNNs for text</a></li>
+      <li><a href="#s2">Build a labelled corpus</a></li>
+      <li><a href="#s3">Train/test split</a></li>
+      <li><a href="#s4">Vocabulary &amp; encoding</a></li>
+      <li><a href="#s5">Tensors</a></li>
+      <li><a href="#s6">The RNN classifier</a></li>
+      <li><a href="#s7">Training &amp; accuracy</a></li>
+      <li><a href="#s8">Language model: data</a></li>
+      <li><a href="#s9">Language model: architecture &amp; training</a></li>
+      <li><a href="#s10">Predicting the next word</a></li>
+    </ol>
+  </div>
+
+  <h2 id="s1"><span class="num">Cells 1–3.</span>Setup &amp; Why RNNs for Text</h2>
+  <span class="cell-tag">framing + imports</span>
+  <p>The opening markdown contrasts the two data types: <b>images are spatial</b> (convolution — a fixed-kernel affine — captures them), while <b>text is a sequence</b> that needs a model which (1) <b>has memory</b> and (2) <b>uses that memory</b> for the task. That's the RNN.</p>
+  <pre><code><span class="kw">import</span> random, torch
+<span class="kw">import</span> torch.nn <span class="kw">as</span> nn
+<span class="kw">import</span> matplotlib.pyplot <span class="kw">as</span> plt
+torch.manual_seed(<span class="num">7</span>)   <span class="cmt"># reproducible weights &amp; shuffles</span></code></pre>
+
+  <h2 id="s2"><span class="num">Cells 4–9.</span>Build a Labelled Corpus</h2>
+  <span class="cell-tag">synthetic data</span>
+  <pre><code>reviews = []
+<span class="kw">for</span> item <span class="kw">in</span> [<span class="str">'movie'</span>,<span class="str">'product'</span>,<span class="str">'service'</span>,<span class="str">'meal'</span>]:
+  <span class="kw">for</span> qualifier <span class="kw">in</span> [<span class="str">'very'</span>,<span class="str">'not'</span>]:
+    <span class="kw">for</span> adjective <span class="kw">in</span> [<span class="str">'good'</span>,<span class="str">'bad'</span>]:
+      is_positive = (qualifier==<span class="str">'very'</span> <span class="kw">and</span> adjective==<span class="str">'good'</span>) <span class="kw">or</span> (qualifier==<span class="str">'not'</span> <span class="kw">and</span> adjective==<span class="str">'bad'</span>)
+      <span class="kw">for</span> beginning <span class="kw">in</span> [<span class="str">'the'</span>,<span class="str">'this'</span>]:
+        sentence = f<span class="str">'{beginning} {item} is {qualifier} {adjective}'</span>
+        reviews.append((sentence, int(is_positive)))</code></pre>
+  <ul>
+    <li>A <b>grid</b> of sentences built from 4 items × 2 qualifiers × 2 adjectives × 2 openings = 32 labelled reviews. Generating data this way guarantees a clean, balanced toy set.</li>
+    <li><b>The label logic encodes negation:</b> "very good" and "not bad" are positive (1); "not good" and "very bad" are negative (0). The model must learn that <b>"not" flips meaning</b> — exactly what a bag-of-words would miss and an RNN can catch.</li>
+    <li>Cells 6–9 split into <code>positives</code> / <code>negatives</code> and count them.</li>
+  </ul>
+
+  <h2 id="s3"><span class="num">Cells 8–12.</span>Train/Test Split</h2>
+  <span class="cell-tag">balanced split</span>
+  <pre><code>rng = random.Random(<span class="num">7</span>)
+rng.shuffle(positives); rng.shuffle(negatives)
+train_rows = positives[:<span class="num">12</span>] + negatives[:<span class="num">12</span>]   <span class="cmt"># 12 of each class</span>
+test_rows  = positives[<span class="num">12</span>:] + negatives[<span class="num">12</span>:]
+rng.shuffle(train_rows)</code></pre>
+  <p>A seeded RNG shuffles each class, then takes <b>equal numbers of positives and negatives</b> for training (a balanced split), leaving the rest for test. Shuffling the training rows mixes the classes so batches aren't class-ordered.</p>
+
+  <h2 id="s4"><span class="num">Cells 13–19.</span>Vocabulary &amp; Encoding</h2>
+  <span class="cell-tag">word → ID</span>
+  <pre><code>words = sorted(set(word <span class="kw">for</span> sentence, label <span class="kw">in</span> reviews <span class="kw">for</span> word <span class="kw">in</span> sentence.split()))
+vocab = {word: index <span class="kw">for</span> index, word <span class="kw">in</span> enumerate(words)}
+
+<span class="kw">def</span> <span class="fn">encode</span>(sentence):
+  <span class="kw">return</span> [vocab[word] <span class="kw">for</span> word <span class="kw">in</span> sentence.split()]
+
+encode(<span class="str">"the movie is not good"</span>)   <span class="cmt"># → [list of IDs]</span></code></pre>
+  <ul>
+    <li><b>Vocabulary</b> = every unique word, sorted, mapped to an integer ID. <code>encode()</code> turns a sentence into a list of those IDs — the numeric form the network needs.</li>
+    <li><b>A limitation shown on purpose (cell 19):</b> <code>encode("Laxmi's movie is not good")</code> raises a <code>KeyError</code> — "Laxmi's" isn't in the vocabulary. Real pipelines fix this with an <b>&lt;UNK&gt;</b> token (as the 75K notebook does).</li>
+  </ul>
+
+  <h2 id="s5"><span class="num">Cell 20.</span>Tensors</h2>
+  <span class="cell-tag">to PyTorch</span>
+  <pre><code>X_train = torch.tensor([encode(s) <span class="kw">for</span> s, label <span class="kw">in</span> train_rows], dtype=torch.long)
+y_train = torch.tensor([label <span class="kw">for</span> s, label <span class="kw">in</span> train_rows], dtype=torch.int64)
+<span class="cmt"># ... same for X_test, y_test</span></code></pre>
+  <p><b><code>dtype=torch.long</code></b> matters: token IDs feeding <code>nn.Embedding</code> and class labels for <code>CrossEntropyLoss</code> must be integer (long) tensors. All sentences here are the same length (5 words), so no padding is needed yet.</p>
+
+  <h2 id="s6"><span class="num">Cells 21–26.</span>The RNN Classifier</h2>
+  <span class="cell-tag">embedding → RNN → final state</span>
+  <pre><code><span class="kw">class</span> <span class="fn">RNNClassifier</span>(nn.Module):
+  <span class="kw">def</span> <span class="fn">__init__</span>(self, vocab_size):
+    self.embedding = nn.Embedding(vocab_size, <span class="num">8</span>)   <span class="cmt"># each word → 8 learned numbers</span>
+    self.rnn = nn.RNN(<span class="num">8</span>, <span class="num">16</span>, batch_first=<span class="kw">True</span>)      <span class="cmt"># 8-in → 16-dim hidden state</span>
+    self.fc  = nn.Linear(<span class="num">16</span>, <span class="num">2</span>)                  <span class="cmt"># 2 scores: pos / neg</span>
+  <span class="kw">def</span> <span class="fn">forward</span>(self, token_ids):
+    vectors = self.embedding(token_ids)
+    all_states, last_states = self.rnn(vectors)
+    <span class="kw">return</span> self.fc(last_states[-1])             <span class="cmt"># use the FINAL hidden state</span></code></pre>
+  <ul>
+    <li><b><code>nn.Embedding(vocab_size, 8)</code></b> — a trainable lookup table; each token ID becomes an 8-dim vector (a tiny, task-tuned Word2Vec). Cells 23–26 show feeding 2 sample sentences through it and inspecting the resulting vectors.</li>
+    <li><b><code>nn.RNN(8, 16, batch_first=True)</code></b> — reads the 8-dim word vectors and keeps a 16-dim hidden state; <code>batch_first</code> means tensors are shaped <code>(batch, seq, features)</code>. It returns <code>all_states</code> (every step) and <code>last_states</code> (the final step).</li>
+    <li><b><code>last_states[-1]</code></b> — the final hidden state summarises the whole sentence; the Linear head turns it into 2 class scores. This is the <b>many-to-one</b> pattern.</li>
+  </ul>
+
+  <h2 id="s7"><span class="num">Cells 27–33.</span>Training &amp; Accuracy</h2>
+  <span class="cell-tag">train loop</span>
+  <pre><code>loss_fn = nn.CrossEntropyLoss()
+optimizer = torch.optim.Adam(rnn_classifier.parameters(), lr=<span class="num">0.01</span>)
+
+<span class="kw">def</span> <span class="fn">train_classifier</span>(model, X, y, optimizer, epoch=<span class="num">200</span>):
+  <span class="kw">for</span> epoch <span class="kw">in</span> range(epoch):
+    model.train()
+    optimizer.zero_grad()
+    loss = loss_fn(model(X), y)
+    loss.backward()                <span class="cmt"># BPTT</span>
+    optimizer.step()</code></pre>
+  <ul>
+    <li>The familiar 4-step loop — here <code>backward()</code> is <b>backpropagation through time</b> across the 5 word-steps. With only 24 tiny sentences it trains in 200 full-batch epochs.</li>
+    <li><b><code>accuracy()</code></b> (cell 30) runs <code>model.eval()</code> + <code>torch.no_grad()</code> and compares <code>argmax(dim=1)</code> to the labels.</li>
+    <li><b><code>predict_sentiment(model, "the meal is very good")</code></b> (cells 32–33) encodes a new sentence and returns the predicted class — the model correctly reads "very good" as positive.</li>
+  </ul>
+
+  <h2 id="s8"><span class="num">Cells 36–43.</span>Language Model — Data</h2>
+  <span class="cell-tag">shift by one</span>
+  <pre><code>lm_sentences = [<span class="str">"the cat drinks milk"</span>, <span class="str">"the dog drinks water"</span>, ... ]  <span class="cmt"># 28 short sentences</span>
+
+lm_words = sorted(set(w <span class="kw">for</span> s <span class="kw">in</span> lm_sentences <span class="kw">for</span> w <span class="kw">in</span> s.split()))
+lm_vocab = {<span class="str">'&lt;eos&gt;'</span>: <span class="num">0</span>}                     <span class="cmt"># special end-of-sentence token = 0</span>
+lm_vocab.update({word: i+<span class="num">1</span> <span class="kw">for</span> i, word <span class="kw">in</span> enumerate(lm_words)})
+id_to_word = {i: w <span class="kw">for</span> w, i <span class="kw">in</span> lm_vocab.items()}  <span class="cmt"># reverse map for decoding</span>
+
+<span class="kw">def</span> <span class="fn">encode_lm</span>(sentence):
+  <span class="kw">return</span> [lm_vocab[w] <span class="kw">for</span> w <span class="kw">in</span> sentence.split()] + [lm_vocab[<span class="str">'&lt;eos&gt;'</span>]]
+
+encoded = [encode_lm(s) <span class="kw">for</span> s <span class="kw">in</span> lm_sentences]
+X_lm = torch.tensor([row[:-<span class="num">1</span>] <span class="kw">for</span> row <span class="kw">in</span> encoded], dtype=torch.long)   <span class="cmt"># all but last</span>
+y_lm = torch.tensor([row[<span class="num">1</span>:]  <span class="kw">for</span> row <span class="kw">in</span> encoded], dtype=torch.long)   <span class="cmt"># shifted by one</span></code></pre>
+  <ul>
+    <li><b>The <code>&lt;eos&gt;</code> token</b> (ID 0) is appended to every sentence so the model learns where a sentence ends.</li>
+    <li><b>The shift-by-one trick</b> is the whole idea of language modelling: <code>X = row[:-1]</code>, <code>y = row[1:]</code>. For "the cat drinks milk &lt;eos&gt;", position "the" must predict "cat", "cat"→"drinks", …, "milk"→"&lt;eos&gt;". <b>The text is its own label</b> — this is <b>self-supervision</b>.</li>
+    <li><b><code>id_to_word</code></b> inverts the vocab so we can turn predicted IDs back into readable words.</li>
+  </ul>
+
+  <h2 id="s9"><span class="num">Cells 44–48.</span>Language Model — Architecture &amp; Training</h2>
+  <span class="cell-tag">every-step output</span>
+  <pre><code><span class="kw">class</span> <span class="fn">RNNLanguageModel</span>(nn.Module):
+  <span class="kw">def</span> <span class="fn">__init__</span>(self, vocab_size):
+    self.embedding = nn.Embedding(vocab_size, <span class="num">12</span>)
+    self.rnn = nn.RNN(<span class="num">12</span>, <span class="num">32</span>, batch_first=<span class="kw">True</span>)
+    self.fc  = nn.Linear(<span class="num">32</span>, vocab_size)   <span class="cmt"># score for EVERY word in the vocab</span>
+  <span class="kw">def</span> <span class="fn">forward</span>(self, token_ids):
+    vectors = self.embedding(token_ids)
+    all_states, last = self.rnn(vectors)
+    <span class="kw">return</span> self.fc(all_states)             <span class="cmt"># prediction at EVERY timestep</span>
+
+<span class="kw">for</span> epoch <span class="kw">in</span> range(<span class="num">300</span>):
+  lm_scores = language_model(X_lm)
+  loss = loss_fn(lm_scores.reshape(-<span class="num">1</span>, len(lm_vocab)), y_lm.reshape(-<span class="num">1</span>))
+  loss.backward(); lm_optimizer.step()</code></pre>
+  <ul>
+    <li><b>Two differences from the classifier:</b> the head outputs <code>vocab_size</code> scores (not 2), and it uses <code>all_states</code> (not just the last), so <b>every position</b> predicts a next word — the <b>many-to-many</b> pattern.</li>
+    <li><b>The loss reshape</b> is the key detail: <code>lm_scores</code> is <code>(batch, seq, vocab)</code> and <code>y_lm</code> is <code>(batch, seq)</code>. Flattening to <code>(batch·seq, vocab)</code> and <code>(batch·seq,)</code> lets one <code>CrossEntropyLoss</code> score <i>every</i> next-word prediction at once.</li>
+    <li>Trained 300 epochs with <code>Adam(lr=0.03)</code> on the 28 sentences.</li>
+  </ul>
+
+  <h2 id="s10"><span class="num">Cells 49–56.</span>Predicting the Next Word</h2>
+  <span class="cell-tag">generation</span>
+  <pre><code><span class="kw">def</span> <span class="fn">predict_next_word</span>(prompt):
+  ids = torch.tensor([[lm_vocab[w] <span class="kw">for</span> w <span class="kw">in</span> prompt.split()]], dtype=torch.long)
+  language_model.eval()
+  <span class="kw">with</span> torch.no_grad():
+    logits = language_model(ids)
+    next_id = logits[<span class="num">0</span>, -<span class="num">1</span>].argmax().item()   <span class="cmt"># last position's top-scoring word</span>
+  <span class="kw">return</span> id_to_word[next_id]</code></pre>
+  <table>
+    <thead><tr><th>Call</th><th>Result</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td><code>predict_next_word("the cat drinks")</code></td><td>milk</td><td>learned from "the cat drinks milk"</td></tr>
+      <tr><td><code>predict_next_word("the dog drinks")</code></td><td>water</td><td>same verb, different subject → different word</td></tr>
+      <tr><td><code>predict_next_word("drinks cat the")</code></td><td>confused</td><td><b>order is scrambled</b> — the memory relies on sequence</td></tr>
+      <tr><td><code>predict_next_word("the teacher reads")</code></td><td>books</td><td>generalises from "reads books"</td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li><b><code>logits[0, -1]</code></b> — we only want the prediction at the <b>last</b> position (the next word after the prompt); <code>argmax</code> picks the highest-scoring vocabulary word, and <code>id_to_word</code> decodes it.</li>
+    <li>The contrast "the cat drinks"→milk vs "the dog drinks"→water (and the broken scrambled prompt) is the lesson: the RNN uses the <b>whole ordered context</b>, not just the previous word.</li>
+    <li>The closing cells note real uses (search/trend prediction, autocomplete) and the key takeaway: <b>"why is RNN good for sequence tasks? The feedback loop — memory."</b></li>
+  </ul>
+
+  <div class="note warn"><b>Companion notebook.</b> <code>Skincare_Reviews_Full_75K_RNN_Sentiment_T4.ipynb</code> scales this classifier to a real ~75,000-review dataset on a GPU and is <b>already documented inline</b> — every code cell is followed by its own "Line-by-line explanation" markdown. See the <a href="classwork-notes.html">classwork notes</a> for its full pipeline (tokenize → train-only vocab → pad/truncate → class-weighted loss → macro F1 → save <code>.pt</code>).</div>
+
+  <div class="summary-box">
+    <h3>In one paragraph</h3>
+    <p>The notebook first builds a tiny balanced review corpus (with negation baked into the labels), a word→ID vocabulary, and an <b>RNN classifier</b> (<code>Embedding(…,8)</code> → <code>RNN(8,16)</code> → final state → <code>Linear(16,2)</code>) trained with CrossEntropy + Adam. It then turns the same idea into a <b>next-word language model</b> by (a) adding an <code>&lt;eos&gt;</code> token, (b) making the data self-supervised via <b>shift-by-one</b> (<code>X=row[:-1]</code>, <code>y=row[1:]</code>), and (c) changing the head to output a score over the <b>whole vocabulary at every step</b> (<code>RNN(12,32)</code> → <code>Linear(32, V)</code>). Predicting the next word for "the cat drinks" → "milk" (and the failure on scrambled input) shows the RNN uses ordered context — the seed of every LLM.</p>
+  </div>
+</div>
+</body>
+</html>

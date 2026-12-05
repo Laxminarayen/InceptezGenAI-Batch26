@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Language Modelling with RNNs</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root{
+    --paper:#F6F0E1; --paper-2:#EDE3CC; --paper-3:#E4D8BC;
+    --ink:#20283A; --ink-soft:#4E5670; --ink-faint:#7C7A63;
+    --line: rgba(32,40,58,.14); --surface-canvas:#FBF7EC;
+    --c-why:#3B6E63; --c-concept:#B0670C; --c-mech:#1E6FA8; --c-eval:#6B4FA0;
+    --good:#1C8C5A; --warn:#B0670C; --bad:#C23B3B;
+    --accent: var(--c-why);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    --shadow: 0 10px 30px -12px rgba(32,40,58,.25);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --paper:#161A24; --paper-2:#1E2432; --paper-3:#272E40; --ink:#EFE9DA; --ink-soft:#B9BECC; --ink-faint:#8C8F7E; --line: rgba(239,233,218,.14); --surface-canvas:#10131C; --c-why:#79C0AE; --c-concept:#E3A238; --c-mech:#5FA8E0; --c-eval:#B49AE0; --good:#3FBB7C; --warn:#E3A238; --bad:#E36868; --shadow: 0 10px 30px -12px rgba(0,0,0,.6); }
+  }
+  :root[data-theme="dark"]{ --paper:#161A24; --paper-2:#1E2432; --paper-3:#272E40; --ink:#EFE9DA; --ink-soft:#B9BECC; --ink-faint:#8C8F7E; --line: rgba(239,233,218,.14); --surface-canvas:#10131C; --c-why:#79C0AE; --c-concept:#E3A238; --c-mech:#5FA8E0; --c-eval:#B49AE0; --good:#3FBB7C; --warn:#E3A238; --bad:#E36868; --shadow: 0 10px 30px -12px rgba(0,0,0,.6); }
+  :root[data-theme="light"]{ --paper:#F6F0E1; --paper-2:#EDE3CC; --paper-3:#E4D8BC; --ink:#20283A; --ink-soft:#4E5670; --ink-faint:#7C7A63; --line: rgba(32,40,58,.14); --surface-canvas:#FBF7EC; --c-why:#3B6E63; --c-concept:#B0670C; --c-mech:#1E6FA8; --c-eval:#6B4FA0; --good:#1C8C5A; --warn:#B0670C; --bad:#C23B3B; --shadow: 0 10px 30px -12px rgba(32,40,58,.25); }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{ margin:0; font-family:var(--font); background:var(--paper); color:var(--ink); overflow:hidden; -webkit-font-smoothing:antialiased; }
+  body[data-section="why"]{--accent:var(--c-why);}
+  body[data-section="concept"]{--accent:var(--c-concept);}
+  body[data-section="mech"]{--accent:var(--c-mech);}
+  body[data-section="eval"]{--accent:var(--c-eval);}
+  h1,h2,h3,p{margin:0;}
+  h1,h2,h3{text-wrap:balance; letter-spacing:-0.01em;}
+  ::selection{background:var(--accent); color:#fff;}
+  .eyebrow{font-size:.74rem; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:var(--accent);}
+  .slide h1{font-size:clamp(1.7rem,3.2vw,2.9rem); font-weight:800; color:var(--ink);}
+  .body-text{font-size:clamp(1rem,1.25vw,1.2rem); font-weight:500; line-height:1.6; color:var(--ink-soft);}
+  .body-text b{color:var(--ink); font-weight:800;}
+  .tabular{font-variant-numeric:tabular-nums;}
+  .chrome-top{position:fixed; top:0; left:0; right:0; height:52px; z-index:50; display:flex; align-items:center; justify-content:space-between; padding:0 20px; pointer-events:none;}
+  .chrome-top > *{pointer-events:auto;}
+  .hour-badge{font-size:.72rem; font-weight:800; letter-spacing:.12em; color:var(--ink-faint); background:var(--paper-2); border:1px solid var(--line); padding:6px 12px; border-radius:999px;}
+  .chapter-chip{display:flex; align-items:center; gap:8px; font-size:.78rem; font-weight:700; color:var(--ink-soft); background:var(--paper-2); border:1px solid var(--line); padding:6px 14px 6px 8px; border-radius:999px;}
+  .chapter-chip .num{display:inline-flex; align-items:center; justify-content:center; width:20px;height:20px; border-radius:50%; background:var(--accent); color:#fff; font-size:.68rem; font-weight:800;}
+  .icon-btn{width:36px;height:36px; border-radius:50%; border:1px solid var(--line); background:var(--paper-2); color:var(--ink); font-size:1rem; cursor:pointer; display:flex; align-items:center; justify-content:center;}
+  .icon-btn:hover{background:var(--paper-3);}
+  .deck{position:absolute; inset:0; top:52px; bottom:64px;}
+  .slide{position:absolute; inset:0; display:none; flex-direction:column; padding:clamp(18px,3vw,40px) clamp(24px,5vw,80px); overflow:auto;}
+  .slide.active{display:flex;}
+  .slide-inner{display:flex; flex-direction:column; gap:clamp(12px,1.8vh,20px); max-width:1360px; width:100%; margin:0 auto; flex:1; min-height:0;}
+  .chrome-bottom{position:fixed; left:0; right:0; bottom:0; height:64px; z-index:50; display:flex; align-items:center; gap:14px; padding:0 clamp(14px,3vw,32px); background:linear-gradient(0deg, var(--paper) 60%, transparent);}
+  .nav-btn{width:40px;height:40px;border-radius:50%; border:1px solid var(--line); background:var(--paper-2); color:var(--ink); font-size:1.2rem; cursor:pointer; flex:none; display:flex; align-items:center; justify-content:center;}
+  .nav-btn:hover:not(:disabled){background:var(--accent); color:#fff; border-color:transparent;}
+  .nav-btn:disabled{opacity:.35; cursor:default;}
+  .progress{flex:1; display:flex; align-items:center; gap:5px; overflow-x:auto; scrollbar-width:none;}
+  .progress::-webkit-scrollbar{display:none;}
+  .dot{width:9px;height:9px;border-radius:50%; background:var(--paper-3); border:none; cursor:pointer; flex:none; transition:transform .15s ease;}
+  .dot.gap{width:14px; height:2px; border-radius:1px; background:transparent; cursor:default;}
+  .dot.active{transform:scale(1.5);}
+  .slide-counter{font-size:.8rem; font-weight:700; color:var(--ink-faint); flex:none; white-space:nowrap;}
+  .split{display:grid; grid-template-columns:1.05fr 1.35fr; gap:clamp(20px,4vw,52px); align-items:center; flex:1; min-height:0;}
+  @media (max-width:920px){ .split{grid-template-columns:1fr; overflow:auto;} }
+  .stack{display:flex; flex-direction:column; gap:12px; min-height:0;}
+  .center-col{display:flex; flex-direction:column; align-items:center; text-align:center; justify-content:center; gap:16px; flex:1;}
+  .visual-box{background:var(--surface-canvas); border:1px solid var(--line); border-radius:24px; padding:18px; box-shadow:var(--shadow); min-height:0; display:flex; flex-direction:column; gap:12px;}
+  .vocab-card{border-left:5px solid var(--accent); background:var(--paper-2); border-radius:14px; padding:12px 18px; display:flex; flex-direction:column; gap:4px;}
+  .vocab-term{font-size:1rem; font-weight:900; letter-spacing:.04em; color:var(--accent);}
+  .vocab-def{font-size:1rem; color:var(--ink); font-weight:600; line-height:1.4;}
+  .console{display:flex; flex-wrap:wrap; gap:10px 14px; align-items:center; background:var(--paper-2); border:1px solid var(--line); border-radius:20px; padding:12px 16px;}
+  .field{display:flex; flex-direction:column; gap:6px; width:100%;}
+  .field label{font-size:.76rem; font-weight:800; color:var(--ink-soft);}
+  .seg{display:flex; gap:6px; flex-wrap:wrap;}
+  .seg button{font:inherit; font-size:.8rem; font-weight:700; color:var(--ink); background:var(--paper-3); border:1px solid var(--line); border-radius:999px; padding:6px 12px; cursor:pointer;}
+  .seg button.on{background:var(--accent); color:#fff; border-color:transparent;}
+  .stat-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:10px;}
+  .stat-tile{background:var(--paper-2); border:1px solid var(--line); border-radius:14px; padding:12px 14px;}
+  .stat-tile .label{font-size:.7rem; font-weight:800; color:var(--ink-faint); letter-spacing:.05em; text-transform:uppercase;}
+  .stat-tile .value{font-size:1.15rem; font-weight:900; color:var(--ink); font-variant-numeric:tabular-nums;}
+  .stat-tile.accent .value{color:var(--accent);}
+  .card{background:var(--paper-2); border:1px solid var(--line); border-radius:18px; padding:16px 18px;}
+  .card-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px;}
+  .card.sm{padding:12px 14px;}
+  .card .ico{font-size:1.6rem;}
+  .card h3{font-size:1rem; margin-top:6px;}
+  .card p{font-size:.9rem; color:var(--ink-soft); margin-top:4px; line-height:1.45;}
+  .card.sm h3{font-size:.9rem;} .card.sm p{font-size:.8rem;}
+  .banner{border-radius:14px; padding:12px 16px; font-weight:800; font-size:.92rem; display:flex; align-items:center; gap:10px;}
+  .banner.warn{background:color-mix(in srgb, var(--warn) 18%, var(--paper-2)); color:var(--warn);}
+  .banner.good{background:color-mix(in srgb, var(--good) 18%, var(--paper-2)); color:var(--good);}
+  .banner.bad{background:color-mix(in srgb, var(--bad) 18%, var(--paper-2)); color:var(--bad);}
+  .banner.info{background:var(--paper-3); color:var(--ink); font-weight:600; align-items:flex-start;}
+  .roadmap{display:grid; grid-template-columns:repeat(4,1fr); gap:14px;}
+  .roadmap .stop{background:var(--paper-2); border-radius:18px; padding:16px 10px; text-align:center; border-top:5px solid var(--stop-color, var(--accent));}
+  .roadmap .stop .ico{font-size:2rem;}
+  .roadmap .stop .t{font-size:.8rem; font-weight:800; margin-top:6px;}
+  @media (max-width:920px){ .roadmap{grid-template-columns:repeat(2,1fr);} }
+  .kicker-big{font-size:clamp(2.2rem,5.6vw,3.9rem); font-weight:900; letter-spacing:-0.02em;}
+  .glow{color:var(--accent);}
+  .formula-box{background:var(--paper-2); border:1px solid var(--line); border-left:5px solid var(--accent); border-radius:14px; padding:14px 18px; font-size:clamp(1rem,1.5vw,1.3rem); font-weight:800; color:var(--ink);}
+  .formula-box .sub{display:block; font-size:.86rem; font-weight:500; color:var(--ink-faint); margin-top:6px;}
+  .table-wrap{border:1px solid var(--line); border-radius:14px; overflow:hidden; overflow-x:auto;}
+  .data-table{width:100%; border-collapse:collapse; font-size:.86rem;}
+  .data-table th,.data-table td{padding:8px 10px; text-align:center; font-variant-numeric:tabular-nums;}
+  .data-table thead th{background:var(--paper-3); color:var(--ink-soft); font-weight:800; font-size:.72rem; letter-spacing:.03em; text-transform:uppercase;}
+  .data-table tbody tr{border-top:1px solid var(--line);}
+  .data-table tbody tr.hl-row{background:color-mix(in srgb, var(--accent) 12%, transparent); font-weight:800;}
+  .footnote{font-size:.82rem; color:var(--ink-faint); font-weight:600;}
+  /* language-model demo */
+  .lm-prompt{font-size:clamp(1.3rem,2.4vw,1.9rem); font-weight:800; color:var(--ink); text-align:center; padding:10px 0;}
+  .lm-pred{color:var(--accent); border-bottom:3px dashed var(--accent);}
+  .lm-bars{display:flex; flex-direction:column; gap:8px;}
+  .lm-bar{display:grid; grid-template-columns:92px 1fr 52px; align-items:center; gap:10px; font-size:.86rem; font-weight:700;}
+  .lm-bar .track{height:20px; background:var(--paper-3); border-radius:6px; overflow:hidden;}
+  .lm-bar .fill{height:100%; background:var(--accent); border-radius:6px;}
+  .lm-bar.top .fill{background:var(--good);}
+  pre{background:#10141c; color:#dfe6f2; border-radius:12px; padding:14px 16px; overflow-x:auto; font-size:.8rem; line-height:1.5; font-family:ui-monospace,Menlo,monospace; margin:0;}
+  pre .cmt{color:#7f8aa0;}
+  @media (prefers-reduced-motion: reduce){ *{transition:none !important; animation:none !important;} }
+</style>
+</head>
+<body data-section="why">
+  <div class="chrome-top">
+    <div style="display:flex; align-items:center; gap:10px;">
+      <div class="hour-badge">LANGUAGE MODELLING · RNN</div>
+      <div class="chapter-chip" id="chapterChip" style="display:none;"><span class="num" id="chapterNum">1</span><span id="chapterLabel">—</span></div>
+    </div>
+    <button class="icon-btn" id="themeToggle" title="Toggle light / dark">🌗</button>
+  </div>
+
+  <main class="deck" id="deck">
+
+    <section class="slide" data-section="why" id="s0">
+      <div class="slide-inner center-col">
+        <div class="eyebrow">Generative AI · Class 42</div>
+        <h1 class="kicker-big">Teaching a network<br/>to <span class="glow">predict the next word</span></h1>
+        <p class="body-text" style="max-width:820px;">An RNN carries a memory across a sequence. Point that memory at a single question — <b>"what word comes next?"</b> — and you have a <b>language model</b>, the idea behind every modern LLM. Today we build two: an RNN that <b>classifies</b> sentiment, and one that <b>generates</b> the next word, then scale it to 75,000 real reviews.</p>
+        <div class="roadmap" style="width:100%; margin-top:6px;">
+          <div class="stop" style="--stop-color:var(--c-why);"><div class="ico">🧠</div><div class="t">1 · Memory recap</div></div>
+          <div class="stop" style="--stop-color:var(--c-concept);"><div class="ico">🏷️</div><div class="t">2 · RNN classifier</div></div>
+          <div class="stop" style="--stop-color:var(--c-mech);"><div class="ico">🔮</div><div class="t">3 · Language model</div></div>
+          <div class="stop" style="--stop-color:var(--c-eval);"><div class="ico">🧴</div><div class="t">4 · 75K reviews &amp; limits</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 1 — RECAP -->
+    <section class="slide" data-section="why" id="sW1">
+      <div class="slide-inner split">
+        <div class="stack">
+          <div class="eyebrow">Part I · Why RNNs for Text</div>
+          <h1>Images have <span class="glow">space</span>; text has <span class="glow">sequence</span></h1>
+          <p class="body-text">An image has <b>spatial</b> structure — convolution (a fixed-kernel affine) captures it. Text has <b>sequence</b> structure, so the model needs two things:</p>
+          <div class="card-grid">
+            <div class="card sm"><div class="ico">🧠</div><h3>1 · Have memory</h3><p>Carry what it has read so far.</p></div>
+            <div class="card sm"><div class="ico">⚙️</div><h3>2 · Use the memory</h3><p>Feed it into the downstream task.</p></div>
+          </div>
+        </div>
+        <div class="stack">
+          <div class="vocab-card"><div class="vocab-term">The feedback loop = memory</div><div class="vocab-def">An RNN loops its hidden state back into itself each step: hₜ = tanh(Wₓ·xₜ + W_h·hₜ₋₁ + b). That loop is what makes it good at sequence tasks.</div></div>
+          <div class="banner info"><b>Two jobs, one cell:</b> read a whole sentence to <i>classify</i> it, or read a prefix to <i>predict the next word</i>.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2 — RNN CLASSIFIER -->
+    <section class="slide" data-section="concept" id="sC1">
+      <div class="slide-inner split">
+        <div class="stack">
+          <div class="eyebrow">Part II · RNN for Sentiment (Many-to-One)</div>
+          <h1>Read the sentence, use the <span class="glow">last state</span></h1>
+          <p class="body-text">Token IDs → <b>Embedding</b> (learned word vectors) → <b>RNN</b> (memory across words) → take the <b>final hidden state</b> → <b>Linear</b> → 2 scores (positive / negative).</p>
+          <div class="banner info"><b>Why the last state?</b> After reading every word, the final hidden state is a summary of the <i>whole</i> sentence — perfect for one decision.</div>
+        </div>
+        <pre><code>class RNNClassifier(nn.Module):
+  def __init__(self, vocab_size):
+    self.embedding = nn.Embedding(vocab_size, 8)
+    self.rnn = nn.RNN(8, 16, batch_first=True)
+    self.fc  = nn.Linear(16, 2)   <span class="cmt"># pos / neg</span>
+  def forward(self, ids):
+    vecs = self.embedding(ids)
+    all_states, last = self.rnn(vecs)
+    return self.fc(last[-1])      <span class="cmt"># final state → 2 scores</span></code></pre>
+      </div>
+    </section>
+
+    <section class="slide" data-section="concept" id="sC2">
+      <div class="slide-inner stack">
+        <div class="eyebrow">The Embedding Layer</div>
+        <h1>Token IDs become <span class="glow">learned vectors</span></h1>
+        <div class="split" style="gap:clamp(20px,4vw,48px);">
+          <div class="stack">
+            <p class="body-text"><code>nn.Embedding(vocab_size, 8)</code> is a lookup table: each word ID maps to an 8-number vector that is <b>trained with the model</b> — a smaller, task-tuned cousin of Word2Vec's 300-dim vectors.</p>
+            <div class="banner good">✓ Unlike one-hot, these vectors are dense and <i>learned</i>, so similar words can end up near each other.</div>
+          </div>
+          <div class="formula-box" style="font-size:1rem;">"the movie is not good" → [5, 2, 1, 3, 0]<span class="sub">→ Embedding → five 8-dim vectors → fed into the RNN in order. Trained end-to-end with CrossEntropyLoss + Adam.</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3 — LANGUAGE MODEL (interactive) -->
+    <section class="slide" data-section="mech" id="sM1">
+      <div class="slide-inner split">
+        <div class="stack">
+          <div class="eyebrow">Part III · What Is a Language Model?</div>
+          <h1>Predict the <span class="glow">probability</span> of the next word</h1>
+          <p class="body-text">A <b>language model</b> learns patterns in language to predict <b>what word comes next</b>, given the context. Estimating "what comes next" is enough to understand, generate and analyse text — it is the foundation of LLMs.</p>
+          <div class="formula-box" style="font-size:1rem;">P(next word | the words so far)<span class="sub">Classifier: final state → 2 classes. Language model: <b>every</b> state → a score over the <i>whole vocabulary</i>.</span></div>
+        </div>
+        <div class="stack">
+          <div class="vocab-card"><div class="vocab-term">Self-supervised: shift by one</div><div class="vocab-def">The text is its own label. Input = the sentence without its last token; target = the sentence shifted one step left, so each position predicts the <b>next</b> word.</div></div>
+          <pre style="font-size:.78rem;">X = "the cat drinks milk"[:-1] → the cat drinks
+y = "the cat drinks milk"[1:]  → cat drinks milk &lt;eos&gt;</pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" data-section="mech" id="sM2">
+      <div class="slide-inner stack">
+        <div class="eyebrow">Interactive · A tiny language model</div>
+        <h1>Give it a prompt → it <span class="glow">predicts the next word</span></h1>
+        <div class="split" style="gap:clamp(16px,3vw,36px);">
+          <div class="visual-box" style="flex:1; justify-content:center;">
+            <div class="lm-prompt"><span id="lmPromptText">the cat drinks</span> <span class="lm-pred" id="lmPred">…</span></div>
+            <div class="lm-bars" id="lmBars"></div>
+          </div>
+          <div class="stack" style="justify-content:center;">
+            <div class="console">
+              <div class="field">
+                <label>Prompt (trained on 28 toy sentences)</label>
+                <div class="seg" id="lmSeg">
+                  <button data-p="the cat drinks" class="on">the cat drinks</button>
+                  <button data-p="the dog drinks">the dog drinks</button>
+                  <button data-p="the teacher reads">the teacher reads</button>
+                  <button data-p="the plane flies">the plane flies</button>
+                  <button data-p="the">the</button>
+                  <button data-p="drinks cat the">drinks cat the ⚠</button>
+                </div>
+              </div>
+            </div>
+            <div class="banner info" id="lmReadout">The model reads the prompt word by word and scores every vocabulary word for "what comes next".</div>
+            <div class="footnote">Scores shown are the model's next-word distribution over the toy vocabulary. "drinks cat the" is scrambled — order matters.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" data-section="mech" id="sM3">
+      <div class="slide-inner split">
+        <div class="stack">
+          <div class="eyebrow">Inside the Language-Model RNN</div>
+          <h1>A score over the <span class="glow">whole vocabulary</span>, every step</h1>
+          <p class="body-text">The only change from the classifier: the head outputs <b>vocab_size</b> scores (not 2), and we keep <b>all</b> hidden states, so every position predicts the next token. Order matters — "drinks cat the" gives a confused answer.</p>
+        </div>
+        <pre><code>class RNNLanguageModel(nn.Module):
+  def __init__(self, vocab_size):
+    self.embedding = nn.Embedding(vocab_size, 12)
+    self.rnn = nn.RNN(12, 32, batch_first=True)
+    self.fc  = nn.Linear(32, vocab_size)  <span class="cmt"># next-word scores</span>
+  def forward(self, ids):
+    vecs = self.embedding(ids)
+    all_states, last = self.rnn(vecs)
+    return self.fc(all_states)            <span class="cmt"># score at EVERY step</span></code></pre>
+      </div>
+    </section>
+
+    <!-- SECTION 4 — REAL PROJECT + LIMITS -->
+    <section class="slide" data-section="eval" id="sE1">
+      <div class="slide-inner stack">
+        <div class="eyebrow">Part IV · Real-World Project · 75K Skincare Reviews</div>
+        <h1>The same RNN, on <span class="glow">real data</span></h1>
+        <div class="card-grid">
+          <div class="card sm"><div class="ico">🧹</div><h3>Clean &amp; label</h3><p>Star rating → sentiment. Keep "not" (negation matters!). Use all ~75K rows.</p></div>
+          <div class="card sm"><div class="ico">✂️</div><h3>Split first</h3><p>80/10/10 train/val/test (stratified) <b>before</b> building the vocabulary.</p></div>
+          <div class="card sm"><div class="ico">🔢</div><h3>Tokenize &amp; pad</h3><p>Vocab from <b>train only</b> (PAD=0, UNK=1); pad/truncate to a fixed 80 tokens.</p></div>
+          <div class="card sm"><div class="ico">📦</div><h3>Batch &amp; train</h3><p>Dataset / DataLoader; class-weighted loss for imbalance; report <b>macro F1</b>, not just accuracy.</p></div>
+        </div>
+        <div class="banner good">✓ Discipline from Class 38 carries over: validation chooses the best epoch, the test set is touched <b>once</b>, and we save the model <i>with its vocabulary</i> in one <code>.pt</code> file.</div>
+      </div>
+    </section>
+
+    <section class="slide" data-section="eval" id="sE2">
+      <div class="slide-inner split">
+        <div class="stack">
+          <div class="eyebrow">Production Details That Matter</div>
+          <h1>Padding, <span class="glow">last real word</span>, F1</h1>
+          <ul class="body-text" style="margin:0; padding-left:20px;">
+            <li><b>Fixed length:</b> reviews vary, so pad short ones with 0 and truncate long ones to 80 tokens.</li>
+            <li><b>Last <i>real</i> word:</b> read the hidden state at the last non-pad token — padding shouldn't decide sentiment.</li>
+            <li><b>Class weights:</b> reviews skew positive, so up-weight the rarer class in the loss.</li>
+            <li><b>Macro F1:</b> averages both classes equally — honest on imbalanced data.</li>
+          </ul>
+        </div>
+        <pre><code>self.embedding = nn.Embedding(V, 64, padding_idx=0)
+self.rnn = nn.RNN(64, 96, batch_first=True)
+<span class="cmt"># take the hidden state at the last REAL token</span>
+<span class="cmt"># → Linear(96, 2) → pos / neg</span>
+
+<span class="cmt"># training = BPTT in 4 lines</span>
+opt.zero_grad(); loss = loss_fn(model(x), y)
+loss.backward(); opt.step()</code></pre>
+      </div>
+    </section>
+
+    <section class="slide" data-section="eval" id="sE3">
+      <div class="slide-inner center-col">
+        <div class="eyebrow">Recap &amp; What's Next</div>
+        <h1 class="kicker-big">Next-word prediction is <span class="glow">everything</span></h1>
+        <p class="body-text" style="max-width:800px;">One RNN cell, two jobs: read a sentence and <b>classify</b> it (final state → 2 scores), or read a prefix and <b>predict the next word</b> (every state → vocab scores, self-supervised by shifting the text by one). We scaled it to a real 75K-review sentiment pipeline — tokenize, pad, class-weight, macro-F1.</p>
+        <div class="banner info" style="max-width:800px;"><b>The catch:</b> plain RNNs forget long context (vanishing gradients). <b>Next: LSTMs → Transformers</b> — the gated memory and attention that power today's LLMs.</div>
+      </div>
+    </section>
+
+  </main>
+
+  <nav class="chrome-bottom">
+    <button class="nav-btn" id="prevBtn" aria-label="Previous slide">‹</button>
+    <div class="progress" id="progress"></div>
+    <div class="slide-counter"><span id="curNum" class="tabular">1</span> / <span id="totalNum" class="tabular">—</span></div>
+    <button class="nav-btn" id="nextBtn" aria-label="Next slide">›</button>
+  </nav>
+
+<script>
+"use strict";
+const $=(s,e=document)=>e.querySelector(s);
+const $$=(s,e=document)=>[...e.querySelectorAll(s)];
+const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+const slideEls=$$('.slide');
+let cur=0;
+const CHAPTERS={why:{num:1,label:'Memory Recap'},concept:{num:2,label:'RNN Classifier'},mech:{num:3,label:'Language Model'},eval:{num:4,label:'75K Reviews &amp; Limits'}};
+const onEnter={};
+function buildDots(){const w=$('#progress');w.innerHTML='';let last=null;slideEls.forEach((s,i)=>{if(last!==null&&s.dataset.section!==last){const g=document.createElement('span');g.className='dot gap';w.appendChild(g);}const b=document.createElement('button');b.className='dot';b.setAttribute('aria-label','Go to slide '+(i+1));b.addEventListener('click',()=>goTo(i));w.appendChild(b);last=s.dataset.section;});}
+function goTo(i){i=clamp(i,0,slideEls.length-1);slideEls[cur].classList.remove('active');cur=i;const s=slideEls[cur];s.classList.add('active');document.body.dataset.section=s.dataset.section;const chip=$('#chapterChip'),m=CHAPTERS[s.dataset.section];if(m){chip.style.display='flex';$('#chapterNum').textContent=m.num;$('#chapterLabel').innerHTML=m.label;}else chip.style.display='none';$('#curNum').textContent=cur+1;$('#prevBtn').disabled=cur===0;$('#nextBtn').disabled=cur===slideEls.length-1;$$('.dot:not(.gap)',$('#progress')).forEach((d,idx)=>d.classList.toggle('active',idx===cur));const fn=onEnter[s.id];if(fn)requestAnimationFrame(fn);}
+function next(){if(cur<slideEls.length-1)goTo(cur+1);}
+function prev(){if(cur>0)goTo(cur-1);}
+$('#nextBtn').addEventListener('click',next);$('#prevBtn').addEventListener('click',prev);
+window.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();next();}else if(e.key==='ArrowLeft'){e.preventDefault();prev();}});
+const themeBtn=$('#themeToggle');
+(function(){const t=localStorage.getItem('sv-theme-lmrnn');if(t)document.documentElement.setAttribute('data-theme',t);})();
+themeBtn.addEventListener('click',()=>{const now=document.documentElement.getAttribute('data-theme');const dark=now?now==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;const nt=dark?'light':'dark';document.documentElement.setAttribute('data-theme',nt);localStorage.setItem('sv-theme-lmrnn',nt);});
+
+/* ---- Tiny language-model demo (next-word prediction from the toy corpus) ---- */
+const CORPUS=[
+ "the cat drinks milk","the dog drinks water","the baby drinks milk","the child drinks water",
+ "the cat eats fish","the dog eats meat","the bird eats seeds","the cow eats grass",
+ "the chef cooks rice","the baker bakes bread","the farmer grows crops","the student reads books",
+ "the teacher reads books","the child reads stories","the bird sings songs","the singer sings songs",
+ "the train moves fast","the car moves fast","the boat moves slowly","the plane flies high",
+ "the sun shines bright","the moon shines softly","the wind blows gently","the rain falls slowly",
+ "we learn neural networks","we study machine learning","we build smart systems","we write python code"
+].map(s=>s.split(" "));
+function nextWordScores(prompt){
+  const p=prompt.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const counts={};
+  // match sentences whose first p.length words equal the prompt (prefix match)
+  let matched=0;
+  CORPUS.forEach(s=>{
+    let ok = p.length<=s.length;
+    for(let i=0;i<p.length&&ok;i++) if(s[i]!==p[i]) ok=false;
+    if(ok && s.length>p.length){ const w=s[p.length]; counts[w]=(counts[w]||0)+1; matched++; }
+  });
+  if(matched===0){
+    // fallback: bigram on the LAST word only (shows order breaks it)
+    const last=p[p.length-1];
+    CORPUS.forEach(s=>{ for(let i=0;i<s.length-1;i++) if(s[i]===last){ const w=s[i+1]; counts[w]=(counts[w]||0)+1; } });
+  }
+  const total=Object.values(counts).reduce((a,b)=>a+b,0)||1;
+  return {dist:Object.entries(counts).map(([w,c])=>[w,c/total]).sort((a,b)=>b[1]-a[1]), matched};
+}
+let prompt="the cat drinks";
+function renderLM(){
+  const {dist,matched}=nextWordScores(prompt);
+  $('#lmPromptText').textContent=prompt;
+  const top=dist[0];
+  $('#lmPred').textContent = top? top[0] : "???";
+  const bars=$('#lmBars'); bars.innerHTML='';
+  dist.slice(0,5).forEach((d,i)=>{
+    const row=document.createElement('div'); row.className='lm-bar'+(i===0?' top':'');
+    row.innerHTML='<span>'+d[0]+'</span><span class="track"><span class="fill" style="width:'+Math.round(d[1]*100)+'%"></span></span><span>'+Math.round(d[1]*100)+'%</span>';
+    bars.appendChild(row);
+  });
+  const r=$('#lmReadout');
+  if(!top) r.innerHTML='No prediction — the model has never seen this context.';
+  else if(matched===0) r.innerHTML='⚠ Scrambled prompt: no matching context, so the model falls back to "whatever usually follows <b>'+prompt.split(" ").pop()+'</b>" — a confused guess. <b>Word order matters.</b>';
+  else r.innerHTML='Predicted next word: <b>'+top[0]+'</b>. The hidden state used the <i>whole</i> prompt (not just the last word) to choose.';
+}
+$$('#lmSeg button').forEach(b=>b.addEventListener('click',()=>{ $$('#lmSeg button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); prompt=b.dataset.p; renderLM(); }));
+onEnter['sM2']=renderLM;
+
+buildDots();
+$('#totalNum').textContent=slideEls.length;
+const dl=parseInt(new URLSearchParams(location.search).get('slide'),10);
+goTo(Number.isFinite(dl)?dl-1:0);
+</script>
+</body>
+</html>

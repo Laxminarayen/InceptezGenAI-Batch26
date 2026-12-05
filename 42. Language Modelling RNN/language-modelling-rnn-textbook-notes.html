@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Language Modelling with RNNs — Reference Notes</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root{ --paper:#F6F0E1; --paper-2:#EDE3CC; --paper-3:#E4D8BC; --ink:#20283A; --ink-soft:#4E5670; --ink-faint:#7C7A63; --line: rgba(32,40,58,.16); --accent:#6B4FA0; --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif; --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace; }
+  @media (prefers-color-scheme: dark){ :root{ --paper:#161A24; --paper-2:#1E2432; --paper-3:#272E40; --ink:#EFE9DA; --ink-soft:#B9BECC; --ink-faint:#8C8F7E; --line: rgba(239,233,218,.16); --accent:#B49AE0; } }
+  *{box-sizing:border-box;}
+  body{ margin:0; font-family:var(--font); background:var(--paper); color:var(--ink); -webkit-font-smoothing:antialiased; line-height:1.65; }
+  .wrap{max-width:860px; margin:0 auto; padding:clamp(24px,5vw,56px) clamp(18px,4vw,32px) 90px;}
+  .kicker{font-size:.76rem; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:var(--accent);}
+  h1{font-size:clamp(1.8rem,4vw,2.5rem); font-weight:900; letter-spacing:-0.01em; margin:8px 0 10px;}
+  .abstract{color:var(--ink-soft); font-size:1.02rem; margin-bottom:10px; max-width:680px;}
+  .related-links{display:flex; flex-wrap:wrap; gap:10px; margin:16px 0 36px;}
+  .related-links a{display:inline-flex; align-items:center; gap:8px; font-size:.88rem; font-weight:700; color:var(--ink); background:var(--paper-2); border:1px solid var(--line); border-radius:999px; padding:9px 18px; text-decoration:none;}
+  .related-links a:hover{border-color:var(--accent); color:var(--accent);}
+  .toc{background:var(--paper-2); border:1px solid var(--line); border-radius:14px; padding:18px 22px; margin-bottom:36px;}
+  .toc-title{font-size:.78rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-faint); margin-bottom:10px;}
+  .toc ol{margin:0; padding-left:20px; columns:2; column-gap:28px;}
+  .toc li{margin-bottom:6px; break-inside:avoid;}
+  .toc a{color:var(--ink-soft); text-decoration:none; font-size:.92rem;}
+  .toc a:hover{color:var(--accent);}
+  @media (max-width:640px){ .toc ol{columns:1;} }
+  h2{font-size:1.4rem; font-weight:900; margin:48px 0 14px; padding-top:18px; border-top:1px solid var(--line); scroll-margin-top:20px;}
+  h2:first-of-type{border-top:none; padding-top:0; margin-top:0;}
+  h2 .num{color:var(--accent); font-variant-numeric:tabular-nums; margin-right:8px;}
+  h3{font-size:1.06rem; font-weight:800; margin:24px 0 8px; color:var(--accent);}
+  p{margin:0 0 12px; color:var(--ink-soft);}
+  p b, li b{color:var(--ink);}
+  ul, ol{margin:0 0 14px; padding-left:22px; color:var(--ink-soft);}
+  li{margin-bottom:6px;}
+  .formula{background:var(--paper-2); border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:10px; padding:14px 18px; margin:14px 0; font-weight:700; color:var(--ink); font-size:1.02rem;}
+  .formula .sub{display:block; font-weight:500; font-size:.86rem; color:var(--ink-faint); margin-top:4px;}
+  table{width:100%; border-collapse:collapse; margin:14px 0 18px; font-size:.9rem;}
+  th, td{padding:9px 12px; text-align:left; border:1px solid var(--line); vertical-align:top;}
+  thead th{background:var(--paper-2); font-weight:800; font-size:.76rem; text-transform:uppercase; letter-spacing:.03em; color:var(--ink-soft);}
+  .note{background:var(--paper-2); border:1px solid var(--line); border-radius:10px; padding:12px 16px; font-size:.9rem; color:var(--ink-soft); margin:14px 0;}
+  .note b{color:var(--ink);}
+  .note.warn{border-left:4px solid var(--accent);}
+  code{background:var(--paper-2); border-radius:5px; padding:1px 6px; font-size:.9em; font-family:var(--mono);}
+  pre{background:#10141c; color:#dfe6f2; border:1px solid var(--line); border-radius:12px; padding:16px 18px; overflow-x:auto; margin:14px 0 18px; font-size:.86rem; line-height:1.55; font-family:var(--mono);}
+  pre code{background:none; padding:0; font-size:1em; color:inherit;}
+  pre .cmt{color:#7f8aa0;}
+  .pill-row{display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 20px;}
+  .pill{background:var(--paper-2); border:1px solid var(--line); border-radius:999px; padding:6px 14px; font-size:.82rem; font-weight:700; color:var(--ink);}
+  .summary-box{background:var(--paper-2); border:1px solid var(--line); border-radius:14px; padding:18px 22px; margin:16px 0;}
+  .summary-box h3{margin-top:0;}
+  .fig{margin:20px 0 22px; background:var(--paper-2); border:1px solid var(--line); border-radius:14px; padding:18px 18px 10px;}
+  .fig svg{display:block; width:100%; height:auto;}
+  .fig figcaption{font-size:.82rem; color:var(--ink-faint); margin-top:12px; text-align:center; line-height:1.5;}
+  .fig text{font-family:var(--font);}
+  .fig .lbl{font-size:13px; font-weight:800; fill:var(--ink);}
+  .fig .lbl-s{font-size:12px; font-weight:600; fill:var(--ink-soft);}
+  .fig .lbl-f{font-size:11px; font-weight:600; fill:var(--ink-faint);}
+  .fig .teal{stroke:#3B6E63;} .fig .amber{stroke:#B0670C;} .fig .blue{stroke:#1E6FA8;} .fig .purple{stroke:#6B4FA0;}
+  .fig .f-teal{fill:#3B6E63;} .fig .f-amber{fill:#B0670C;} .fig .f-blue{fill:#1E6FA8;} .fig .f-purple{fill:#6B4FA0;}
+  @media (prefers-color-scheme: dark){
+    .fig .teal{stroke:#6FB3A3;} .fig .amber{stroke:#E0A24C;} .fig .blue{stroke:#5CA6DE;} .fig .purple{stroke:#B49AE0;}
+    .fig .f-teal{fill:#6FB3A3;} .fig .f-amber{fill:#E0A24C;} .fig .f-blue{fill:#5CA6DE;} .fig .f-purple{fill:#B49AE0;}
+  }
+  .fig .box{fill:var(--paper-3); stroke:var(--line); stroke-width:1.4;}
+  .fig .flow{stroke:var(--ink-soft); stroke-width:1.6; fill:none;}
+  .fig .pad{fill:color-mix(in srgb,#C23B3B 16%,var(--paper-3)); stroke:#C23B3B; stroke-width:1.2; stroke-dasharray:3 2;}
+  .fig .real{fill:color-mix(in srgb,#1C8C5A 20%,var(--paper-3)); stroke:#1C8C5A; stroke-width:1.2;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">Reference Notes · Generative AI</div>
+  <h1>Language Modelling with RNNs</h1>
+  <p class="abstract">An RNN's hidden-state memory can do two jobs: read a whole sentence to classify it (many-to-one), or read a prefix to predict the next word (many-to-many). This chapter covers the RNN classifier, the next-word language model and its self-supervised shift-by-one objective, and the full real-world pipeline for sentiment on 75,000 reviews — plus why plain RNNs hit a wall.</p>
+
+  <div class="related-links">
+    <a href="classwork-notes.html">📝 Classwork Notes (Day 42 write-up)</a>
+    <a href="language-modelling-rnn-slides.html">🖥️ Slide Deck (live next-word demo)</a>
+    <a href="language-model-code-explanation.html">📓 Code explanation (LM notebook)</a>
+    <a href="../41.%20Recurrent%20Neural%20Networks/rnn-textbook-notes.html">📚 RNNs (Class 41)</a>
+  </div>
+
+  <div class="toc">
+    <div class="toc-title">Contents</div>
+    <ol>
+      <li><a href="#s1">Two Jobs for One Cell</a></li>
+      <li><a href="#s2">The RNN Classifier</a></li>
+      <li><a href="#s3">The Embedding Layer</a></li>
+      <li><a href="#s4">What Is a Language Model?</a></li>
+      <li><a href="#s5">Self-Supervision: Shift by One</a></li>
+      <li><a href="#s6">The LM Architecture</a></li>
+      <li><a href="#s7">Order Matters</a></li>
+      <li><a href="#s8">Real-World Pipeline (75K)</a></li>
+      <li><a href="#s9">Padding, Imbalance &amp; F1</a></li>
+      <li><a href="#s10">Limits → LSTM</a></li>
+    </ol>
+  </div>
+
+  <h2 id="s1"><span class="num">1.</span>Two Jobs for One Cell</h2>
+  <p>Images have <b>spatial</b> structure (convolution — a fixed-kernel affine — captures it); text has <b>sequence</b> structure, so the model must <b>have memory</b> and <b>use that memory</b> for the task. An RNN's recurrent loop (hₜ = tanh(Wₓ·xₜ + W_h·hₜ₋₁ + b)) is that memory, and it serves two shapes of task:</p>
+
+  <figure class="fig">
+    <svg viewBox="0 0 640 180" role="img" aria-label="Left: many-to-one classifier uses only the final hidden state. Right: many-to-many language model outputs a prediction at every step.">
+      <!-- many-to-one -->
+      <text class="lbl f-amber" x="155" y="22" text-anchor="middle">Many-to-one · classifier</text>
+      <g text-anchor="middle" font-size="11" font-weight="800">
+        <rect x="40" y="60" width="48" height="36" class="box" style="stroke:#1E6FA8;"/><text class="f-blue" x="64" y="82">h₁</text>
+        <rect x="126" y="60" width="48" height="36" class="box" style="stroke:#1E6FA8;"/><text class="f-blue" x="150" y="82">h₂</text>
+        <rect x="212" y="60" width="48" height="36" class="box" style="stroke:#1E6FA8;stroke-width:2.5;"/><text class="f-blue" x="236" y="82">h₃</text>
+        <rect x="212" y="18" width="52" height="26" class="box" style="stroke:#B0670C;stroke-width:2;"/><text class="f-amber" x="238" y="35">pos/neg</text>
+      </g>
+      <g fill="var(--ink-soft)"><path class="flow" d="M88,78 H126" style="stroke:#1E6FA8;"/><path class="flow" d="M174,78 H212" style="stroke:#1E6FA8;"/><path class="flow" d="M236,60 V44" style="stroke:#B0670C;"/><polygon points="236,44 231,54 241,54" fill="#B0670C"/></g>
+      <g class="lbl-s" text-anchor="middle" fill="var(--ink-soft)"><text x="64" y="118">the</text><text x="150" y="118">movie</text><text x="236" y="118">good</text></g>
+      <text class="lbl-f" x="150" y="140" text-anchor="middle">only the LAST state → one decision</text>
+      <!-- divider -->
+      <line x1="330" y1="14" x2="330" y2="150" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="4 5"/>
+      <!-- many-to-many -->
+      <text class="lbl f-purple" x="490" y="22" text-anchor="middle">Many-to-many · language model</text>
+      <g text-anchor="middle" font-size="11" font-weight="800">
+        <rect x="372" y="60" width="48" height="36" class="box" style="stroke:#1E6FA8;"/><text class="f-blue" x="396" y="82">h₁</text>
+        <rect x="458" y="60" width="48" height="36" class="box" style="stroke:#1E6FA8;"/><text class="f-blue" x="482" y="82">h₂</text>
+        <rect x="544" y="60" width="48" height="36" class="box" style="stroke:#1E6FA8;"/><text class="f-blue" x="568" y="82">h₃</text>
+        <g class="f-purple"><text x="396" y="34">cat</text><text x="482" y="34">drinks</text><text x="568" y="34">milk</text></g>
+      </g>
+      <g fill="var(--ink-soft)">
+        <path class="flow" d="M420,78 H458" style="stroke:#1E6FA8;"/><path class="flow" d="M506,78 H544" style="stroke:#1E6FA8;"/>
+        <path class="flow" d="M396,60 V42" style="stroke:#6B4FA0;"/><polygon points="396,42 391,52 401,52" fill="#6B4FA0"/>
+        <path class="flow" d="M482,60 V42" style="stroke:#6B4FA0;"/><polygon points="482,42 477,52 487,52" fill="#6B4FA0"/>
+        <path class="flow" d="M568,60 V42" style="stroke:#6B4FA0;"/><polygon points="568,42 563,52 573,52" fill="#6B4FA0"/>
+      </g>
+      <g class="lbl-s" text-anchor="middle" fill="var(--ink-soft)"><text x="396" y="118">the</text><text x="482" y="118">cat</text><text x="568" y="118">drinks</text></g>
+      <text class="lbl-f" x="490" y="140" text-anchor="middle">EVERY state → predict the next word</text>
+    </svg>
+    <figcaption><b>Fig 1.</b> The same RNN cell, two output shapes. A classifier uses only the final hidden state for one decision; a language model reads a prediction off <i>every</i> state.</figcaption>
+  </figure>
+
+  <h2 id="s2"><span class="num">2.</span>The RNN Classifier</h2>
+  <p>Token IDs → embedding → RNN → final hidden state → linear → 2 scores:</p>
+  <pre><code>class RNNClassifier(nn.Module):
+  def __init__(self, vocab_size):
+    self.embedding = nn.Embedding(vocab_size, 8)
+    self.rnn = nn.RNN(8, 16, batch_first=True)
+    self.fc  = nn.Linear(16, 2)
+  def forward(self, token_ids):
+    vectors = self.embedding(token_ids)
+    all_states, last_states = self.rnn(vectors)
+    return self.fc(last_states[-1])      <span class="cmt"># final state summarises the sentence</span></code></pre>
+  <p>Trained with <code>CrossEntropyLoss</code> + <code>Adam</code>. The final hidden state is a summary of the whole sentence — exactly what a single classification needs.</p>
+
+  <h2 id="s3"><span class="num">3.</span>The Embedding Layer</h2>
+  <p><code>nn.Embedding(vocab_size, 8)</code> is a lookup table mapping each word ID to a trainable 8-number vector. Unlike a one-hot (sparse, meaning-free), these vectors are <b>dense and learned end-to-end</b> with the task — a smaller, task-tuned version of Word2Vec's 300-dim vectors. "the movie is not good" → [IDs] → five 8-dim vectors fed into the RNN in order.</p>
+
+  <h2 id="s4"><span class="num">4.</span>What Is a Language Model?</h2>
+  <div class="formula">A language model learns language patterns to predict the <b>probability of the next word</b> given the context.<span class="sub">Estimating "what comes next" is enough to understand, generate and analyse text — the core of every LLM.</span></div>
+
+  <h2 id="s5"><span class="num">5.</span>Self-Supervision: Shift by One</h2>
+  <p>A language model needs no hand labels: <b>the text is its own label</b>. Build the input/target pair by shifting the sentence one step — each position's target is the <i>next</i> word. A special <code>&lt;eos&gt;</code> token marks the end.</p>
+
+  <figure class="fig">
+    <svg viewBox="0 0 640 150" role="img" aria-label="The sentence the cat drinks milk is split so input is the cat drinks milk and target is each next word ending in end-of-sentence.">
+      <g text-anchor="middle" font-size="12" font-weight="800">
+        <text class="lbl" x="40" y="46" text-anchor="start">X (input):</text>
+        <rect x="150" y="30" width="70" height="30" class="box"/><text class="lbl" x="185" y="50">the</text>
+        <rect x="230" y="30" width="70" height="30" class="box"/><text class="lbl" x="265" y="50">cat</text>
+        <rect x="310" y="30" width="78" height="30" class="box"/><text class="lbl" x="349" y="50">drinks</text>
+        <rect x="398" y="30" width="70" height="30" class="box"/><text class="lbl" x="433" y="50">milk</text>
+        <text class="lbl" x="40" y="110" text-anchor="start">y (target):</text>
+        <rect x="150" y="94" width="70" height="30" class="box real"/><text class="lbl" x="185" y="114">cat</text>
+        <rect x="230" y="94" width="70" height="30" class="box real"/><text class="lbl" x="265" y="114">drinks</text>
+        <rect x="310" y="94" width="78" height="30" class="box real"/><text class="lbl" x="349" y="114">milk</text>
+        <rect x="398" y="94" width="70" height="30" class="box real"/><text class="lbl-s" x="433" y="114" fill="var(--ink)">&lt;eos&gt;</text>
+      </g>
+      <g stroke="var(--good)" stroke-width="1.6" fill="none">
+        <path d="M185,60 L185,94" marker-start=""/><path d="M265,60 L265,94"/><path d="M349,60 L349,94"/><path d="M433,60 L433,94"/>
+      </g>
+      <g fill="#1C8C5A"><polygon points="185,94 180,84 190,84"/><polygon points="265,94 260,84 270,84"/><polygon points="349,94 344,84 354,84"/><polygon points="433,94 428,84 438,84"/></g>
+      <text class="lbl-f" x="520" y="78" text-anchor="middle">each input word →</text>
+      <text class="lbl-f" x="520" y="94" text-anchor="middle">predict the NEXT word</text>
+    </svg>
+    <figcaption><b>Fig 2.</b> Self-supervision by shifting one step: <code>X = sentence[:-1]</code>, <code>y = sentence[1:]</code>. Position "the" must predict "cat", "cat" → "drinks", and so on, ending in <code>&lt;eos&gt;</code>.</figcaption>
+  </figure>
+
+  <h2 id="s6"><span class="num">6.</span>The LM Architecture</h2>
+  <p>Two changes from the classifier: the head outputs <b>vocab_size</b> scores (a distribution over every word), and we keep <b>all</b> hidden states so every step predicts a next word.</p>
+  <pre><code>class RNNLanguageModel(nn.Module):
+  def __init__(self, vocab_size):
+    self.embedding = nn.Embedding(vocab_size, 12)
+    self.rnn = nn.RNN(12, 32, batch_first=True)
+    self.fc  = nn.Linear(32, vocab_size)   <span class="cmt"># score for EVERY word</span>
+  def forward(self, ids):
+    vectors = self.embedding(ids)
+    all_states, last = self.rnn(vectors)
+    return self.fc(all_states)             <span class="cmt"># prediction at EVERY step</span>
+
+<span class="cmt"># loss flattens steps: CrossEntropy(scores.reshape(-1, V), y.reshape(-1))</span></code></pre>
+
+  <h2 id="s7"><span class="num">7.</span>Order Matters</h2>
+  <table>
+    <thead><tr><th>Prompt</th><th>Predicted next word</th></tr></thead>
+    <tbody>
+      <tr><td>"the cat drinks"</td><td>milk</td></tr>
+      <tr><td>"the dog drinks"</td><td>water</td></tr>
+      <tr><td>"the teacher reads"</td><td>books</td></tr>
+      <tr><td>"the plane flies"</td><td>high</td></tr>
+      <tr><td>"drinks cat the" (scrambled)</td><td>confused — order broken</td></tr>
+    </tbody>
+  </table>
+  <p>Same word "drinks" → "milk" after cat but "water" after dog: the model uses the <b>whole ordered prefix</b>, not just the last word. Scramble the words and the prediction degrades — proof the memory encodes <i>sequence</i>, not a bag.</p>
+
+  <h2 id="s8"><span class="num">8.</span>Real-World Pipeline (75K Reviews)</h2>
+  <p>Scaling the classifier to ~75,000 skincare reviews on a GPU adds the production steps that matter:</p>
+
+  <figure class="fig">
+    <svg viewBox="0 0 640 120" role="img" aria-label="Pipeline: download, clean and label, split before vocab, tokenize and pad, train with class weights, evaluate once on test.">
+      <g text-anchor="middle" font-size="10.5" font-weight="700">
+        <rect x="14" y="44" width="92" height="40" rx="7" class="box"/><text class="lbl-s" x="60" y="62" fill="var(--ink-soft)">download</text><text class="lbl-f" x="60" y="77">full CSV</text>
+        <rect x="120" y="44" width="96" height="40" rx="7" class="box"/><text class="lbl-s" x="168" y="62" fill="var(--ink-soft)">clean + label</text><text class="lbl-f" x="168" y="77">stars→pos/neg</text>
+        <rect x="230" y="44" width="96" height="40" rx="7" class="box" style="stroke:#1E6FA8;stroke-width:2;"/><text class="f-blue lbl-s" x="278" y="62">split FIRST</text><text class="lbl-f" x="278" y="77">80/10/10</text>
+        <rect x="340" y="44" width="96" height="40" rx="7" class="box"/><text class="lbl-s" x="388" y="62" fill="var(--ink-soft)">tokenize+pad</text><text class="lbl-f" x="388" y="77">vocab=train</text>
+        <rect x="450" y="44" width="80" height="40" rx="7" class="box" style="stroke:#3B6E63;stroke-width:2;"/><text class="f-teal lbl-s" x="490" y="62">train</text><text class="lbl-f" x="490" y="77">class-wt · F1</text>
+        <rect x="544" y="44" width="80" height="40" rx="7" class="box" style="stroke:#6B4FA0;stroke-width:2;"/><text class="f-purple lbl-s" x="584" y="62">test once</text><text class="lbl-f" x="584" y="77">+ save .pt</text>
+      </g>
+      <g fill="var(--ink-soft)">
+        <path class="flow" d="M106,64 H120"/><path class="flow" d="M216,64 H230"/><path class="flow" d="M326,64 H340"/><path class="flow" d="M436,64 H450"/><path class="flow" d="M530,64 H544"/>
+      </g>
+    </svg>
+    <figcaption><b>Fig 3.</b> The real-world pipeline. Note the order: <b>split before building the vocabulary</b> so test words never leak into training; the vocabulary is built from the <b>training set only</b>.</figcaption>
+  </figure>
+
+  <h2 id="s9"><span class="num">9.</span>Padding, Imbalance &amp; F1</h2>
+  <p>Reviews vary in length, but an RNN batch needs a fixed shape <code>(batch, seq_len)</code>. So each review is encoded, truncated to <code>MAX_LEN = 80</code>, and <b>padded</b> with ID 0 (<code>&lt;PAD&gt;</code>); unknown words map to ID 1 (<code>&lt;UNK&gt;</code>).</p>
+
+  <figure class="fig">
+    <svg viewBox="0 0 640 120" role="img" aria-label="A short review is padded with zeros to a fixed length; the classifier reads the hidden state at the last real token, not the padding.">
+      <g text-anchor="middle" font-size="11" font-weight="800">
+        <rect x="30" y="40" width="64" height="34" class="real"/><text class="lbl" x="62" y="61">good</text>
+        <rect x="96" y="40" width="64" height="34" class="real"/><text class="lbl" x="128" y="61">cream</text>
+        <rect x="162" y="40" width="64" height="34" class="real"/><text class="lbl" x="194" y="61">love</text>
+        <rect x="228" y="40" width="54" height="34" class="pad"/><text class="lbl-s" x="255" y="61" fill="var(--ink)">PAD</text>
+        <rect x="282" y="40" width="54" height="34" class="pad"/><text class="lbl-s" x="309" y="61" fill="var(--ink)">PAD</text>
+        <rect x="336" y="40" width="54" height="34" class="pad"/><text class="lbl-s" x="363" y="61" fill="var(--ink)">PAD</text>
+      </g>
+      <path class="flow" d="M194,78 V96 H430" stroke="#1C8C5A"/><polygon points="430,96 420,91 420,101" fill="#1C8C5A"/>
+      <text class="f-teal lbl-s" x="520" y="100" text-anchor="middle">read the LAST REAL token's state</text>
+      <text class="lbl-f" x="309" y="92" text-anchor="middle" style="fill:#C23B3B;">padding ignored for the decision</text>
+    </svg>
+    <figcaption><b>Fig 4.</b> Fixed-length sequences via padding. The classifier reads the hidden state at the <b>last real (non-pad) token</b>, so trailing <code>PAD</code>s don't sway the prediction. <code>Embedding(..., padding_idx=0)</code> keeps PAD's vector at zero.</figcaption>
+  </figure>
+
+  <ul>
+    <li><b>Class imbalance</b> — reviews skew positive, so the loss up-weights the rarer class: weight = N / (2 · class_count). The <i>test</i> distribution is never altered.</li>
+    <li><b>Macro F1</b> — averages the F1 of both classes equally, an honest metric when accuracy would be flattered by the majority class.</li>
+    <li><b>Discipline</b> — validation picks the best epoch; the test set is used <b>once</b> (confusion matrix + per-class report); the model is saved <b>with its vocabulary</b> in one <code>.pt</code>.</li>
+  </ul>
+
+  <h2 id="s10"><span class="num">10.</span>Limits → LSTM</h2>
+  <div class="note warn"><b>The wall.</b> Plain RNNs carry everything in one hidden state, and BPTT multiplies many <code>∂hₜ/∂hₜ₋₁</code> terms over long sequences, so gradients <b>vanish</b> (or explode) and early words are forgotten by the end of a long review. The fix is a <b>gated memory</b> — the <b>LSTM</b> — then <b>attention</b> and <b>Transformers</b>.</div>
+
+  <div class="summary-box">
+    <h3>The whole idea, in one paragraph</h3>
+    <p>One RNN cell does two jobs. For <b>sentiment classification</b> it reads the whole sentence and uses the <b>final hidden state</b> (many-to-one) → two scores. For <b>language modelling</b> it reads a prefix and outputs a distribution over the <b>whole vocabulary at every step</b> (many-to-many), trained <b>self-supervised</b> by shifting the text one step (<code>X = s[:-1]</code>, <code>y = s[1:]</code>) — the next-word objective behind every LLM; order matters, so scrambled prompts fail. Scaling the classifier to 75K real reviews adds the production pipeline: clean &amp; label from stars (keep "not"), <b>split before building the vocabulary</b> (train-only vocab, PAD/UNK), pad/truncate to a fixed length, read the <b>last real token</b>, use <b>class-weighted</b> loss and <b>macro F1</b>, test once, and save the model with its vocabulary. Plain RNNs then hit vanishing gradients on long text → <b>LSTMs</b> next.</p>
+  </div>
+  <div class="pill-row">
+    <span class="pill">Language model</span>
+    <span class="pill">Next-word prediction</span>
+    <span class="pill">Self-supervised (shift by one)</span>
+    <span class="pill">Many-to-one vs many-to-many</span>
+    <span class="pill">nn.Embedding</span>
+    <span class="pill">Padding / UNK</span>
+    <span class="pill">Last real token</span>
+    <span class="pill">Class weights · macro F1</span>
+    <span class="pill">→ LSTM</span>
+  </div>
+</div>
+</body>
+</html>

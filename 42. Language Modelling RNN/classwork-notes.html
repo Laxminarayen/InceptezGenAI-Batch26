@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Classwork Notes · Language Modelling with RNNs</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root{ --paper:#F6F0E1; --paper-2:#EDE3CC; --paper-3:#E4D8BC; --ink:#20283A; --ink-soft:#4E5670; --ink-faint:#7C7A63; --line: rgba(32,40,58,.16); --accent:#6B4FA0; --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  @media (prefers-color-scheme: dark){ :root{ --paper:#161A24; --paper-2:#1E2432; --paper-3:#272E40; --ink:#EFE9DA; --ink-soft:#B9BECC; --ink-faint:#8C8F7E; --line: rgba(239,233,218,.16); --accent:#B49AE0; } }
+  *{box-sizing:border-box;}
+  body{ margin:0; font-family:var(--font); background:var(--paper); color:var(--ink); -webkit-font-smoothing:antialiased; line-height:1.6; }
+  .wrap{max-width:840px; margin:0 auto; padding:clamp(24px,5vw,56px) clamp(18px,4vw,32px) 80px;}
+  .kicker{font-size:.76rem; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:var(--accent);}
+  h1{font-size:clamp(1.7rem,4vw,2.4rem); font-weight:900; letter-spacing:-0.01em; margin:8px 0 6px;}
+  .subtitle{color:var(--ink-soft); font-size:1rem; margin-bottom:8px;}
+  .pdf-link{display:inline-flex; align-items:center; gap:8px; margin:14px 10px 34px 0; font-size:.9rem; font-weight:700; color:var(--ink); background:var(--paper-2); border:1px solid var(--line); border-radius:999px; padding:9px 18px; text-decoration:none;}
+  .pdf-link:hover{border-color:var(--accent); color:var(--accent);}
+  h2{font-size:1.35rem; font-weight:900; margin:44px 0 14px; padding-top:16px; border-top:1px solid var(--line);}
+  h2:first-of-type{border-top:none; padding-top:0; margin-top:0;}
+  h3{font-size:1.05rem; font-weight:800; margin:22px 0 8px; color:var(--accent);}
+  p{margin:0 0 12px; color:var(--ink-soft);}
+  p b, li b{color:var(--ink);}
+  ul, ol{margin:0 0 14px; padding-left:22px; color:var(--ink-soft);}
+  li{margin-bottom:6px;}
+  .formula{background:var(--paper-2); border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:10px; padding:14px 18px; margin:14px 0; font-weight:700; color:var(--ink); font-size:1.02rem;}
+  .formula .sub{display:block; font-weight:500; font-size:.86rem; color:var(--ink-faint); margin-top:4px;}
+  table{width:100%; border-collapse:collapse; margin:14px 0 18px; font-size:.9rem;}
+  th, td{padding:8px 10px; text-align:left; border:1px solid var(--line);}
+  th{background:var(--paper-2); font-weight:800; font-size:.76rem; text-transform:uppercase; letter-spacing:.03em; color:var(--ink-soft);}
+  tr.hl td{background:color-mix(in srgb, var(--accent) 10%, transparent); font-weight:800;}
+  .note{background:var(--paper-2); border:1px solid var(--line); border-radius:10px; padding:12px 16px; font-size:.9rem; color:var(--ink-soft); margin:14px 0;}
+  .note b{color:var(--ink);}
+  .agenda{display:flex; flex-wrap:wrap; gap:10px; margin:14px 0 20px;}
+  .agenda span{background:var(--paper-2); border:1px solid var(--line); border-radius:999px; padding:8px 16px; font-size:.86rem; font-weight:700; color:var(--ink);}
+  code{background:var(--paper-2); border-radius:5px; padding:1px 6px; font-size:.92em; font-family:var(--mono);}
+  pre{background:#10141c; color:#dfe6f2; border-radius:12px; padding:16px 18px; overflow-x:auto; margin:14px 0 18px; font-size:.85rem; line-height:1.55; font-family:var(--mono);}
+  pre code{background:none; padding:0;}
+  pre .cmt{color:#7f8aa0;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">Day 42 · Classwork Notes · Generative AI</div>
+  <h1>Language Modelling with RNNs</h1>
+  <p class="subtitle">An RNN carries a memory across a sequence. Point that memory at one question — "what word comes next?" — and you have a language model, the foundation of every LLM. Today: build an RNN sentiment classifier, a next-word language model, and scale the classifier to 75,000 real skincare reviews.</p>
+  <a class="pdf-link" href="LanguageModel_RNN.ipynb" target="_blank">📓 Notebook: Language Model + RNN classifier</a>
+  <a class="pdf-link" href="Skincare_Reviews_Full_75K_RNN_Sentiment_T4.ipynb" target="_blank">📓 Notebook: 75K Skincare Sentiment (T4)</a>
+
+  <h2>Agenda</h2>
+  <div class="agenda">
+    <span>Revision: why RNNs for text</span>
+    <span>RNN text classifier (practical)</span>
+    <span>Language modelling</span>
+    <span>Real-world: 75K reviews</span>
+    <span>Disadvantages of RNN → LSTM</span>
+    <span>Next: LSTM → Transformers</span>
+  </div>
+
+  <h2>Recap: Images Have Space, Text Has Sequence</h2>
+  <ul>
+    <li><b>Image = spatial.</b> Simple images (MNIST) a plain NN can handle; convolution is a <b>mathematical operation like an affine</b> (with a fixed kernel it <i>is</i> a linear/affine transform) that captures spatial structure.</li>
+    <li><b>Text = sequence.</b> The model needs two things: (1) it should <b>have memory</b>, and (2) it should <b>use that memory</b> for the downstream task.</li>
+  </ul>
+  <div class="note"><b>Why is an RNN good for sequence tasks?</b> The <b>feedback loop = memory</b>: hₜ = tanh(Wₓ·xₜ + W_h·hₜ₋₁ + b) loops the hidden state back into itself each step.</div>
+
+  <h2>Part I: RNN for Sentiment Classification (Many-to-One)</h2>
+  <p>A toy corpus is built from a grid: item ∈ {movie, product, service, meal} × qualifier ∈ {very, not} × adjective ∈ {good, bad} × beginning ∈ {the, this}. "very good" and "not bad" are positive; the rest negative. Words are collected into a <b>vocabulary</b> (word → integer ID), and each sentence is <code>encode()</code>-d into a list of IDs.</p>
+  <pre><code>class RNNClassifier(nn.Module):
+  def __init__(self, vocab_size):
+    self.embedding = nn.Embedding(vocab_size, 8)   <span class="cmt"># learned word vectors (cf. Word2Vec 300-d)</span>
+    self.rnn = nn.RNN(8, 16, batch_first=True)     <span class="cmt"># memory across words</span>
+    self.fc  = nn.Linear(16, 2)                    <span class="cmt"># positive / negative</span>
+  def forward(self, token_ids):
+    vectors = self.embedding(token_ids)
+    all_states, last_states = self.rnn(vectors)
+    return self.fc(last_states[-1])                <span class="cmt"># use the FINAL hidden state</span></code></pre>
+  <ul>
+    <li><b>Embedding</b> — a lookup table turning each token ID into a trainable 8-dim vector (a small, task-tuned cousin of Word2Vec).</li>
+    <li><b>Final hidden state</b> — after reading the whole sentence, <code>last_states[-1]</code> summarises it, and the Linear head turns it into 2 class scores.</li>
+    <li>Trained with <code>CrossEntropyLoss</code> + <code>Adam(lr=0.01)</code>; evaluated with accuracy; <code>predict_sentiment("the meal is very good")</code> → positive.</li>
+  </ul>
+
+  <h2>Part II: Language Modelling</h2>
+  <div class="formula">A language model learns patterns in language to predict the <b>probability of the next word</b> given the context.<span class="sub">By estimating what comes next, it can understand, generate and analyse text — the foundation of LLMs.</span></div>
+  <p>Toy corpus of 28 short sentences ("the cat drinks milk", "the teacher reads books"…). A special <b><code>&lt;eos&gt;</code></b> (end-of-sentence) token is added as ID 0. The key trick is <b>self-supervision by shifting one step</b>:</p>
+  <div class="formula">
+    X = sentence[:-1] &nbsp;→&nbsp; "the cat drinks"<br/>
+    y = sentence[1:] &nbsp;→&nbsp; "cat drinks milk &lt;eos&gt;"
+    <span class="sub">Every position's target is the <b>next</b> word. The text is its own label — no manual annotation needed.</span>
+  </div>
+  <pre><code>class RNNLanguageModel(nn.Module):
+  def __init__(self, vocab_size):
+    self.embedding = nn.Embedding(vocab_size, 12)
+    self.rnn = nn.RNN(12, 32, batch_first=True)
+    self.fc  = nn.Linear(32, vocab_size)   <span class="cmt"># a score for EVERY word in the vocab</span>
+  def forward(self, token_ids):
+    vectors = self.embedding(token_ids)
+    all_states, last_states = self.rnn(vectors)
+    return self.fc(all_states)             <span class="cmt"># prediction at EVERY timestep</span></code></pre>
+  <p><b>Difference from the classifier:</b> the head outputs <code>vocab_size</code> scores (not 2), and we keep <b>all</b> hidden states so each step predicts the next token. Loss reshapes scores to <code>(-1, vocab)</code> and targets to <code>(-1,)</code> for CrossEntropy.</p>
+  <h3>Predicting the next word</h3>
+  <table>
+    <thead><tr><th>Prompt</th><th>Predicted next word</th></tr></thead>
+    <tbody>
+      <tr><td>"the cat drinks"</td><td>milk</td></tr>
+      <tr><td>"the dog drinks"</td><td>water</td></tr>
+      <tr><td>"the teacher reads"</td><td>books</td></tr>
+      <tr><td>"the plane flies"</td><td>high</td></tr>
+      <tr class="hl"><td>"drinks cat the" (scrambled)</td><td>confused — <b>order matters!</b></td></tr>
+    </tbody>
+  </table>
+  <div class="note">The model uses the <b>whole prompt in order</b>, not just the last word — "the cat drinks" → milk but "the dog drinks" → water, from the same word "drinks". Scramble the order and the prediction breaks down. <b>Where might this be used?</b> Population/search trends, autocomplete, real-time text — anywhere the next item depends on the sequence so far.</div>
+
+  <h2>Part III: Real-World Project — 75K Skincare Reviews</h2>
+  <p>The same RNN classifier, scaled to a full ~75,000-row skincare review dataset (downloaded from a public CSV, trained on a Colab T4 GPU). The pipeline:</p>
+  <ol>
+    <li><b>Download &amp; clean</b> — drop rows missing text/rating; derive a <b>Positive/Negative label from the star rating</b> (a proxy label). Keep the word <b>"not"</b> during tokenization — negation flips sentiment.</li>
+    <li><b>Keep the whole eligible dataset</b> — no <code>.sample()</code>, no row cap.</li>
+    <li><b>Split BEFORE building vocabulary</b> — 80% train / 10% val / 10% test, <b>stratified</b> to preserve class balance. (Building vocab on the whole set would leak test words.)</li>
+    <li><b>Tokenize</b> — a simple regex tokenizer, lower-cased.</li>
+    <li><b>Vocabulary from TRAIN only</b> — most-common up to <code>MAX_WORDS = 12,000</code>; special IDs <code>&lt;PAD&gt; = 0</code>, <code>&lt;UNK&gt; = 1</code>.</li>
+    <li><b>Fixed-length sequences</b> — encode to IDs, <b>truncate</b> to <code>MAX_LEN = 80</code>, <b>pad</b> short reviews with 0. RNN input shape is <code>(batch, seq_len)</code>.</li>
+    <li><b>Dataset / DataLoader</b> — batch instead of feeding all rows at once.</li>
+    <li><b>Model</b> — <code>Embedding(V, 64, padding_idx=0)</code> → <code>RNN(64, 96)</code> → <b>hidden state at the last real (non-pad) token</b> → <code>Linear(96, 2)</code>.</li>
+    <li><b>Imbalance</b> — reviews skew positive, so use <b>class-weighted</b> CrossEntropyLoss (weight = N / (2·class_count)); do <b>not</b> change the test distribution.</li>
+    <li><b>Train</b> with BPTT (zero_grad → forward → backward → step); keep the best-<b>validation macro-F1</b> checkpoint over 12 epochs; plot train/val curves to watch for overfitting.</li>
+    <li><b>Test once</b> — confusion matrix + <code>classification_report</code> (precision/recall/F1 per class), not accuracy alone.</li>
+    <li><b>Save</b> model weights + vocabulary + settings together in one <code>.pt</code> file for repeatable inference.</li>
+  </ol>
+  <div class="note"><b>Why the last <i>real</i> word?</b> Padding tokens shouldn't influence the decision — we read the hidden state at the final non-pad position. <b>Why macro F1?</b> It averages both classes equally, giving an honest score on imbalanced data where accuracy can be misleading.</div>
+
+  <h2>Disadvantages of RNN → LSTM</h2>
+  <p>Plain RNNs struggle to carry information across <b>long</b> sequences — repeated multiplication during BPTT makes gradients <b>vanish</b> (or explode), so early words are forgotten by the end of a long review. The fix is a gated memory: <b>LSTM</b>.</p>
+
+  <div class="note"><b>Code walkthroughs:</b> <a href="language-model-code-explanation.html">📓 line-by-line of the Language-Model notebook</a>. The <a href="Skincare_Reviews_Full_75K_RNN_Sentiment_T4.ipynb">75K skincare notebook</a> is self-documented with a "Line-by-line explanation" after every code cell.</div>
+  <div class="note"><b>Next:</b> practical LSTMs → Transformers. Want diagrams and the full reference? See <a href="language-modelling-rnn-textbook-notes.html">Language Modelling with RNNs — Reference Notes</a>.</div>
+</div>
+</body>
+</html>
