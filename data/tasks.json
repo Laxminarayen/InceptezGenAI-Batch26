@@ -1,5 +1,18 @@
 [
   {
+    "id": "mx9y8kgnd33on9",
+    "author": "Laxminarayen",
+    "authorAvatar": "https://avatars.githubusercontent.com/u/42375609?v=4",
+    "title": "RNN - Tiny Language Model",
+    "body": "1. Did we understand Sentiment Classification with RNN Today? Word Vectors -> Classification\n2. Did we try running this in Colab as well?",
+    "classTag": "",
+    "topics": [],
+    "createdAt": "2026-12-05T05:05:29.495Z",
+    "likes": [],
+    "comments": [],
+    "date": "2026-12-05"
+  },
+  {
     "id": "mwwdeldf3fcrny",
     "author": "Laxminarayen",
     "authorAvatar": "https://avatars.githubusercontent.com/u/42375609?v=4",
