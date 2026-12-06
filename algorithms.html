@@ -119,7 +119,11 @@
       </div>
       <div class="nav-group" data-group="deeplearning">
         <div class="nav-group-title"><span class="dot"></span>Deep Learning</div>
-        <a class="nav-link" href="#deep-learning">Neural Networks</a>
+        <a class="nav-link" href="#deep-learning">Neural Networks &amp; CNNs</a>
+      </div>
+      <div class="nav-group" data-group="genai">
+        <div class="nav-group-title"><span class="dot"></span>Generative AI</div>
+        <a class="nav-link" href="#genai">NLP, Sequences &amp; Attention</a>
       </div>
     </nav>
   </aside>
@@ -303,17 +307,127 @@
           <div class="algo-row" data-status="taught" data-yt="" data-notes="31.%20Neural%20Networks%20-%201/neural-networks-textbook-notes.html">
             <div class="algo-main">
               <span class="algo-name"><a href="index.html#c31">Multi-Layer Perceptron (MLP)</a></span>
-              <span class="algo-desc">A feedforward neural network — input → hidden layers of neurons (affine + activation) → output. The architecture we're currently learning, and the foundation of all deep learning.</span>
+              <span class="algo-desc">A feedforward neural network — input → hidden layers of neurons (affine + activation) → output. The foundation of all deep learning.</span>
             </div>
-            <span class="algo-status taught">Currently teaching · Class 31</span>
+            <span class="algo-status taught">Class 31</span>
+          </div>
+          <div class="algo-row" data-status="taught" data-yt="" data-notes="35.%20Convolution%20as%20Operation%20CNN-1/convolution-cnn-textbook-notes.html">
+            <div class="algo-main">
+              <span class="algo-name"><a href="index.html#c35">Convolutional Neural Network (CNN)</a></span>
+              <span class="algo-desc">Slides learnable filters over an image to detect edges/shapes, with pooling to shrink maps — preserves spatial structure. The architecture for vision.</span>
+            </div>
+            <span class="algo-status taught">Class 35–36</span>
+          </div>
+          <div class="algo-row" data-status="taught" data-yt="" data-notes="37.%20Transfer%20Learning%20-%20Ec2%20AWS/transfer-learning-textbook-notes.html">
+            <div class="algo-main">
+              <span class="algo-name"><a href="index.html#c37">Transfer Learning (pretrained CNNs)</a></span>
+              <span class="algo-desc">Reuse an ImageNet-pretrained backbone (ResNet / MobileNet…), freeze it, and train a new head — strong results with little data. Deployed to AWS EC2.</span>
+            </div>
+            <span class="algo-status taught">Class 37</span>
+          </div>
+          <div class="algo-row" data-status="good" data-yt="">
+            <div class="algo-main">
+              <span class="algo-name">ResNet / VGG / MobileNet</span>
+              <span class="algo-desc">Famous pretrained CNN backbones. We used MobileNet for transfer learning; the deeper families are good to recognise.</span>
+            </div>
+            <span class="algo-status good">Good to know</span>
           </div>
         </div>
       </div>
+    </section>
+
+    <!-- ===================== GENERATIVE AI ===================== -->
+    <section class="group-section" data-group="genai" id="genai">
+      <div class="group-heading">
+        <h2>Generative AI</h2>
+        <span class="count">NLP, Sequences &amp; Attention</span>
+      </div>
+      <p class="group-desc">Representing and modelling language — from word vectors and recurrent memory to the attention that powers modern LLMs.</p>
+
+      <div class="algo-block">
+        <h3>Text representations</h3>
+        <div class="algo-list">
+          <div class="algo-row" data-status="taught" data-yt="" data-notes="40.%20Intro%20to%20NLP%2C%20Text%20Representations/nlp-text-representations-textbook-notes.html">
+            <div class="algo-main">
+              <span class="algo-name"><a href="index.html#c40">Bag of Words / Count / TF-IDF</a></span>
+              <span class="algo-desc">Classic text-to-numbers: presence, frequency, then inverse-document-frequency weighting. Fast, but no semantics.</span>
+            </div>
+            <span class="algo-status taught">Class 40</span>
+          </div>
+          <div class="algo-row" data-status="taught" data-yt="" data-notes="40.%20Intro%20to%20NLP%2C%20Text%20Representations/nlp-text-representations-textbook-notes.html">
+            <div class="algo-main">
+              <span class="algo-name"><a href="index.html#c40">Word2Vec (CBOW / Skip-gram)</a></span>
+              <span class="algo-desc">Learned dense word embeddings where similar words cluster and relationships become arithmetic (king − man + woman ≈ queen).</span>
+            </div>
+            <span class="algo-status taught">Class 40</span>
+          </div>
+          <div class="algo-row" data-status="good" data-yt="">
+            <div class="algo-main">
+              <span class="algo-name">GloVe / fastText</span>
+              <span class="algo-desc">Other pretrained embedding families (count-based; sub-word). Good alternatives to Word2Vec.</span>
+            </div>
+            <span class="algo-status good">Good to know</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="algo-block">
+        <h3>Sequence models</h3>
+        <div class="algo-list">
+          <div class="algo-row" data-status="taught" data-yt="" data-notes="41.%20Recurrent%20Neural%20Networks/rnn-textbook-notes.html">
+            <div class="algo-main">
+              <span class="algo-name"><a href="index.html#c41">Recurrent Neural Network (RNN)</a></span>
+              <span class="algo-desc">Reads a sequence step by step, carrying a hidden-state memory. Great for order, but forgets long context (vanishing gradients).</span>
+            </div>
+            <span class="algo-status taught">Class 41–42</span>
+          </div>
+          <div class="algo-row" data-status="taught" data-yt="" data-notes="43.%20LSTM%20-%20Intro%20to%20Attention/lstm-attention-textbook-notes.html">
+            <div class="algo-main">
+              <span class="algo-name"><a href="index.html#c43">LSTM (Long Short-Term Memory)</a></span>
+              <span class="algo-desc">An RNN with a protected cell state and forget/input/output gates — carries long-range memory far better than a plain RNN.</span>
+            </div>
+            <span class="algo-status taught">Class 43</span>
+          </div>
+          <div class="algo-row" data-status="good" data-yt="">
+            <div class="algo-main">
+              <span class="algo-name">GRU (Gated Recurrent Unit)</span>
+              <span class="algo-desc">A lighter LSTM with two gates instead of three — similar performance, fewer parameters. Good to know.</span>
+            </div>
+            <span class="algo-status good">Good to know</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="algo-block">
+        <h3>Attention &amp; Transformers</h3>
+        <div class="algo-list">
+          <div class="algo-row" data-status="taught" data-yt="" data-notes="43.%20LSTM%20-%20Intro%20to%20Attention/lstm-attention-textbook-notes.html">
+            <div class="algo-main">
+              <span class="algo-name"><a href="index.html#c43">Attention (Q, K, V)</a></span>
+              <span class="algo-desc">Lets every word attend directly to every relevant word in parallel — softmax(QKᵀ/√d)·V. The core mechanism behind Transformers.</span>
+            </div>
+            <span class="algo-status taught">Class 43</span>
+          </div>
+          <div class="algo-row" data-status="good" data-yt="">
+            <div class="algo-main">
+              <span class="algo-name">Transformer (self-attention)</span>
+              <span class="algo-desc">Stacks of multi-head self-attention + positional embeddings — the architecture of all modern LLMs. Coming next in the course.</span>
+            </div>
+            <span class="algo-status good">Next up</span>
+          </div>
+          <div class="algo-row" data-status="good" data-yt="">
+            <div class="algo-main">
+              <span class="algo-name">BERT / GPT (LLMs)</span>
+              <span class="algo-desc">Transformer encoders (BERT) and decoders (GPT) pretrained on huge text — the foundation of ChatGPT and friends.</span>
+            </div>
+            <span class="algo-status good">Good to know</span>
+          </div>
+        </div>
+      </div>
+
       <div class="algo-note">
-        <b>Where this is heading:</b> the MLP is the base unit. Specialised architectures build on it —
-        <b>CNNs</b> for images, <b>RNNs / LSTMs</b> for sequences, and <b>Transformers</b> for language,
-        which are what power modern GenAI and ChatGPT. Our agenda has always been <b>Traditional ML → Deep Learning → GenAI</b>;
-        this section grows as we cover each one.
+        <b>Where this is heading:</b> word embeddings → RNN/LSTM sequence memory → <b>attention</b> → <b>Transformers</b> → <b>LLMs</b>.
+        We've now reached attention; Transformers and the LLM stack (GPT/BERT, fine-tuning, RAG) are next on the GenAI track.
       </div>
     </section>
 
