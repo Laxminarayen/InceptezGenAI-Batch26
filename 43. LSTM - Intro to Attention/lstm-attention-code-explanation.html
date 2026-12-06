@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Notebook Walkthrough · LanguageModelLSTM.ipynb</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root{ --paper:#F6F0E1; --paper-2:#EDE3CC; --paper-3:#E4D8BC; --ink:#20283A; --ink-soft:#4E5670; --ink-faint:#7C7A63; --line: rgba(32,40,58,.16); --accent:#6B4FA0; --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif; --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace; }
+  @media (prefers-color-scheme: dark){ :root{ --paper:#161A24; --paper-2:#1E2432; --paper-3:#272E40; --ink:#EFE9DA; --ink-soft:#B9BECC; --ink-faint:#8C8F7E; --line: rgba(239,233,218,.16); --accent:#B49AE0; } }
+  *{box-sizing:border-box;}
+  body{ margin:0; font-family:var(--font); background:var(--paper); color:var(--ink); -webkit-font-smoothing:antialiased; line-height:1.65; }
+  .wrap{max-width:900px; margin:0 auto; padding:clamp(24px,5vw,56px) clamp(18px,4vw,32px) 90px;}
+  .kicker{font-size:.76rem; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:var(--accent);}
+  h1{font-size:clamp(1.8rem,4vw,2.5rem); font-weight:900; letter-spacing:-0.01em; margin:8px 0 10px;}
+  .abstract{color:var(--ink-soft); font-size:1.02rem; margin-bottom:10px; max-width:720px;}
+  .related-links{display:flex; flex-wrap:wrap; gap:10px; margin:16px 0 36px;}
+  .related-links a{display:inline-flex; align-items:center; gap:8px; font-size:.88rem; font-weight:700; color:var(--ink); background:var(--paper-2); border:1px solid var(--line); border-radius:999px; padding:9px 18px; text-decoration:none;}
+  .related-links a:hover{border-color:var(--accent); color:var(--accent);}
+  .toc{background:var(--paper-2); border:1px solid var(--line); border-radius:14px; padding:18px 22px; margin-bottom:36px;}
+  .toc-title{font-size:.78rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-faint); margin-bottom:10px;}
+  .toc ol{margin:0; padding-left:20px;}
+  .toc li{margin-bottom:6px;}
+  .toc a{color:var(--ink-soft); text-decoration:none; font-size:.92rem;}
+  .toc a:hover{color:var(--accent);}
+  h2{font-size:1.3rem; font-weight:900; margin:44px 0 12px; padding-top:18px; border-top:1px solid var(--line); scroll-margin-top:20px;}
+  h2:first-of-type{border-top:none; padding-top:0; margin-top:0;}
+  h2 .num{color:var(--accent); font-variant-numeric:tabular-nums; margin-right:8px; font-size:.9rem;}
+  .cell-tag{display:inline-block; font-size:.68rem; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); background:color-mix(in srgb, var(--accent) 12%, transparent); border-radius:6px; padding:2px 8px; margin-bottom:6px;}
+  p{margin:0 0 12px; color:var(--ink-soft);}
+  p b, li b{color:var(--ink);}
+  ul, ol{margin:0 0 14px; padding-left:22px; color:var(--ink-soft);}
+  li{margin-bottom:7px;}
+  code{background:var(--paper-2); border-radius:5px; padding:1px 6px; font-size:.9em; font-family:var(--mono); color:var(--ink);}
+  pre{background:#10141c; color:#dfe6f2; border:1px solid var(--line); border-radius:12px; padding:16px 18px; overflow-x:auto; margin:10px 0 14px; font-size:.84rem; line-height:1.55; font-family:var(--mono);}
+  pre code{background:none; padding:0; font-size:1em; color:inherit;}
+  pre .cmt{color:#7f8aa0;}
+  pre .kw{color:#c792ea;} pre .fn{color:#82aaff;} pre .str{color:#c3e88d;} pre .num{color:#f78c6c;}
+  .note{background:var(--paper-2); border:1px solid var(--line); border-radius:10px; padding:12px 16px; font-size:.9rem; color:var(--ink-soft); margin:14px 0;}
+  .note b{color:var(--ink);}
+  .note.warn{border-left:4px solid var(--accent);}
+  table{width:100%; border-collapse:collapse; margin:14px 0 18px; font-size:.88rem;}
+  th, td{padding:8px 11px; text-align:left; border:1px solid var(--line); vertical-align:top;}
+  thead th{background:var(--paper-2); font-weight:800; font-size:.74rem; text-transform:uppercase; letter-spacing:.03em; color:var(--ink-soft);}
+  .summary-box{background:var(--paper-2); border:1px solid var(--line); border-radius:14px; padding:18px 22px; margin:16px 0;}
+  .summary-box h3{margin-top:0; color:var(--accent);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">Code Explanation · Generative AI · Class 43</div>
+  <h1>Notebook Walkthrough — <code>LanguageModelLSTM.ipynb</code></h1>
+  <p class="abstract">This notebook rebuilds the Class-42 RNN sentiment classifier, then upgrades it to an <b>LSTM</b> with a near one-line change. This walkthrough focuses on the LSTM parts and what differs from the RNN; the shared data/vocab scaffolding is covered in the Class-42 code explanation.</p>
+
+  <div class="related-links">
+    <a href="LanguageModelLSTM.ipynb">📓 Open the notebook</a>
+    <a href="classwork-notes.html">📝 Classwork Notes</a>
+    <a href="lstm-attention-textbook-notes.html">📚 LSTM &amp; Attention Reference</a>
+    <a href="../42.%20Language%20Modelling%20RNN/language-model-code-explanation.html">📓 Class 42 code explanation (RNN parts)</a>
+  </div>
+
+  <div class="toc">
+    <div class="toc-title">Contents</div>
+    <ol>
+      <li><a href="#s1">Shared scaffolding (recap)</a></li>
+      <li><a href="#s2">The RNN classifier (baseline)</a></li>
+      <li><a href="#s3">The LSTM classifier</a></li>
+      <li><a href="#s4">forward(): (h_n, c_n)</a></li>
+      <li><a href="#s5">Training &amp; evaluating the LSTM</a></li>
+      <li><a href="#s6">RNN vs LSTM — what changed</a></li>
+    </ol>
+  </div>
+
+  <h2 id="s1"><span class="num">Cells 1–20.</span>Shared Scaffolding (Recap)</h2>
+  <span class="cell-tag">data · vocab · tensors</span>
+  <p>The first 20 cells are identical to Class 42's notebook: build a balanced grid of reviews (item × qualifier × adjective × opening, with "very good"/"not bad" = positive), split into 12+12 train rows, build a word→ID <b>vocabulary</b>, <code>encode()</code> each sentence to IDs, and make <code>X_train / y_train</code> as <code>torch.long</code> tensors. (See the <a href="../42.%20Language%20Modelling%20RNN/language-model-code-explanation.html">Class-42 walkthrough</a> for the line-by-line of these.)</p>
+  <div class="note">The point of re-running them here is to have the <b>same data and vocabulary</b> so the RNN and the LSTM can be compared fairly — only the model changes.</div>
+
+  <h2 id="s2"><span class="num">Cells 21–33.</span>The RNN Classifier (Baseline)</h2>
+  <span class="cell-tag">nn.RNN</span>
+  <pre><code><span class="kw">class</span> <span class="fn">RNNClassifier</span>(nn.Module):
+  <span class="kw">def</span> <span class="fn">__init__</span>(self, vocab_size):
+    self.embedding = nn.Embedding(vocab_size, <span class="num">8</span>)
+    self.rnn = nn.RNN(<span class="num">8</span>, <span class="num">16</span>, batch_first=<span class="kw">True</span>)
+    self.fc  = nn.Linear(<span class="num">16</span>, <span class="num">2</span>)
+  <span class="kw">def</span> <span class="fn">forward</span>(self, token_ids):
+    vectors = self.embedding(token_ids)
+    all_states, last_states = self.rnn(vectors)
+    <span class="kw">return</span> self.fc(last_states[-<span class="num">1</span>])</code></pre>
+  <p>The baseline from last class: embedding → <code>nn.RNN</code> → final hidden state → <code>Linear(16, 2)</code>, trained with CrossEntropy + Adam for 200 epochs. It gives us a reference accuracy to beat (or match) with the LSTM.</p>
+
+  <h2 id="s3"><span class="num">Cell 34.</span>The LSTM Classifier</h2>
+  <span class="cell-tag">nn.LSTM</span>
+  <pre><code><span class="kw">class</span> <span class="fn">SentimentLSTM</span>(nn.Module):
+  <span class="kw">def</span> <span class="fn">__init__</span>(self, vocab_size):
+    super().__init__()
+    self.embedding = nn.Embedding(vocab_size, <span class="num">8</span>)
+    self.lstm = nn.LSTM(<span class="num">8</span>, <span class="num">16</span>, batch_first=<span class="kw">True</span>)   <span class="cmt"># ← the only architectural change</span>
+    self.fc = nn.Linear(<span class="num">16</span>, <span class="num">2</span>)
+
+  <span class="kw">def</span> <span class="fn">forward</span>(self, x):
+    <span class="cmt"># 1. Convert token IDs to embeddings</span>
+    x = self.embedding(x)
+    <span class="cmt"># 2. Process the sequence using the LSTM</span>
+    output, (h_n, c_n) = self.lstm(x)
+    <span class="cmt"># 3. Final hidden state for classification</span>
+    x = self.fc(h_n[-<span class="num">1</span>])
+    <span class="kw">return</span> x</code></pre>
+  <ul>
+    <li><b><code>nn.LSTM(8, 16, batch_first=True)</code></b> — a drop-in replacement for <code>nn.RNN(8, 16, …)</code>: same input size (8, the embedding dim) and hidden size (16). Internally it runs the forget/input/output gates and the cell state you saw in the lecture — PyTorch handles all the gate maths.</li>
+    <li>The embedding layer and the final <code>Linear(16, 2)</code> head are <b>unchanged</b>. The classifier still reads one 16-dim hidden state and outputs 2 class scores.</li>
+  </ul>
+
+  <h2 id="s4"><span class="num">Cell 34 (cont).</span><code>forward()</code> — the <code>(h_n, c_n)</code> Return</h2>
+  <span class="cell-tag">the key difference</span>
+  <p>The one thing you must handle differently from an RNN is the <b>return signature</b>:</p>
+  <table>
+    <thead><tr><th>Layer</th><th>Returns</th></tr></thead>
+    <tbody>
+      <tr><td><code>nn.RNN(x)</code></td><td><code>all_states, last_states</code></td></tr>
+      <tr><td><code>nn.LSTM(x)</code></td><td><code>output, (h_n, c_n)</code> — a <b>tuple</b> of hidden and cell state</td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li><b><code>output</code></b> — the hidden state at <i>every</i> timestep (shape <code>(batch, seq, 16)</code>).</li>
+    <li><b><code>h_n</code></b> — the <b>final</b> hidden state per layer (shape <code>(num_layers, batch, 16)</code>); <code>h_n[-1]</code> takes the last layer's final state — the sentence summary we classify.</li>
+    <li><b><code>c_n</code></b> — the <b>final cell state</b> (the long-term memory). Not used for this simple classification, but it's the extra memory line the LSTM carries.</li>
+  </ul>
+  <div class="note"><b>Why <code>h_n[-1]</code> (not <code>output[:, -1]</code>)?</b> Both give the last hidden state here; <code>h_n[-1]</code> is the idiomatic way to grab the final state across (possibly stacked) LSTM layers. It summarises the whole sentence for the <code>Linear</code> head.</div>
+
+  <h2 id="s5"><span class="num">Cells 35–39.</span>Training &amp; Evaluating the LSTM</h2>
+  <span class="cell-tag">same loop</span>
+  <pre><code>model = SentimentLSTM(len(vocab))
+loss_fn = nn.CrossEntropyLoss()
+optimizer = torch.optim.Adam(model.parameters(), lr=<span class="num">0.01</span>)
+
+LSTM_losses = train_classifier(model, X_train, y_train, optimizer)   <span class="cmt"># 200 epochs</span>
+round(accuracy(model, X_test, y_test), <span class="num">4</span>)
+predict_sentiment(model, <span class="str">"the meal is very good"</span>)   <span class="cmt"># → positive</span></code></pre>
+  <ul>
+    <li>The <b>training loop is byte-for-byte the same</b> as the RNN's — <code>zero_grad → forward → loss → backward → step</code> (this is BPTT through the LSTM). Nothing about training changes when you swap the cell.</li>
+    <li>The same <code>accuracy()</code> and <code>predict_sentiment()</code> helpers are reused, so the comparison is apples-to-apples.</li>
+  </ul>
+  <div class="note warn"><b>Expect a modest difference here.</b> On this tiny, clean toy dataset both models learn the task easily, so you may not see a dramatic accuracy gap — the LSTM's advantage shows up on <b>long, real sequences</b> (like the 75K reviews from Class 42), where vanishing gradients actually bite.</div>
+
+  <h2 id="s6"><span class="num">Appendix.</span>RNN vs LSTM — What Changed</h2>
+  <table>
+    <thead><tr><th>Aspect</th><th>RNN</th><th>LSTM</th></tr></thead>
+    <tbody>
+      <tr><td>Layer</td><td><code>nn.RNN(8, 16)</code></td><td><code>nn.LSTM(8, 16)</code></td></tr>
+      <tr><td>State carried</td><td>hidden only</td><td>hidden + <b>cell state</b></td></tr>
+      <tr><td>forward return</td><td><code>all, last</code></td><td><code>output, (h_n, c_n)</code></td></tr>
+      <tr><td>Gates</td><td>none</td><td>forget, input, output (+ candidate)</td></tr>
+      <tr><td>Long-range memory</td><td>weak (vanishing gradient)</td><td>much better (not perfect)</td></tr>
+      <tr><td>Embedding / head / training</td><td colspan="2" style="text-align:center;"><b>identical</b></td></tr>
+    </tbody>
+  </table>
+
+  <div class="summary-box">
+    <h3>In one paragraph</h3>
+    <p>The notebook reuses the Class-42 data, vocabulary and RNN classifier as a baseline, then defines <code>SentimentLSTM</code> — the <b>same architecture with <code>nn.RNN</code> swapped for <code>nn.LSTM</code></b>. The only code difference is that <code>nn.LSTM</code> returns <code>output, (h_n, c_n)</code> (hidden <i>and</i> cell state), and we classify from <code>h_n[-1]</code>. The embedding, the <code>Linear(16, 2)</code> head and the CrossEntropy + Adam training loop are unchanged. PyTorch computes the forget/input/output gates internally — so upgrading an RNN to the far stronger long-memory LSTM is, in practice, a one-line change. The next step is dropping recurrence entirely for <b>attention</b> and <b>Transformers</b>.</p>
+  </div>
+</div>
+</body>
+</html>

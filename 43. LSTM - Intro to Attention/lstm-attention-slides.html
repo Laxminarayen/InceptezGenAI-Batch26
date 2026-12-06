@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>LSTM &amp; Intro to Attention</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root{
+    --paper:#F6F0E1; --paper-2:#EDE3CC; --paper-3:#E4D8BC;
+    --ink:#20283A; --ink-soft:#4E5670; --ink-faint:#7C7A63;
+    --line: rgba(32,40,58,.14); --surface-canvas:#FBF7EC;
+    --c-why:#3B6E63; --c-concept:#B0670C; --c-mech:#1E6FA8; --c-eval:#6B4FA0;
+    --good:#1C8C5A; --warn:#B0670C; --bad:#C23B3B;
+    --accent: var(--c-why);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    --shadow: 0 10px 30px -12px rgba(32,40,58,.25);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --paper:#161A24; --paper-2:#1E2432; --paper-3:#272E40; --ink:#EFE9DA; --ink-soft:#B9BECC; --ink-faint:#8C8F7E; --line: rgba(239,233,218,.14); --surface-canvas:#10131C; --c-why:#79C0AE; --c-concept:#E3A238; --c-mech:#5FA8E0; --c-eval:#B49AE0; --good:#3FBB7C; --warn:#E3A238; --bad:#E36868; --shadow: 0 10px 30px -12px rgba(0,0,0,.6); }
+  }
+  :root[data-theme="dark"]{ --paper:#161A24; --paper-2:#1E2432; --paper-3:#272E40; --ink:#EFE9DA; --ink-soft:#B9BECC; --ink-faint:#8C8F7E; --line: rgba(239,233,218,.14); --surface-canvas:#10131C; --c-why:#79C0AE; --c-concept:#E3A238; --c-mech:#5FA8E0; --c-eval:#B49AE0; --good:#3FBB7C; --warn:#E3A238; --bad:#E36868; --shadow: 0 10px 30px -12px rgba(0,0,0,.6); }
+  :root[data-theme="light"]{ --paper:#F6F0E1; --paper-2:#EDE3CC; --paper-3:#E4D8BC; --ink:#20283A; --ink-soft:#4E5670; --ink-faint:#7C7A63; --line: rgba(32,40,58,.14); --surface-canvas:#FBF7EC; --c-why:#3B6E63; --c-concept:#B0670C; --c-mech:#1E6FA8; --c-eval:#6B4FA0; --good:#1C8C5A; --warn:#B0670C; --bad:#C23B3B; --shadow: 0 10px 30px -12px rgba(32,40,58,.25); }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{ margin:0; font-family:var(--font); background:var(--paper); color:var(--ink); overflow:hidden; -webkit-font-smoothing:antialiased; }
+  body[data-section="why"]{--accent:var(--c-why);}
+  body[data-section="concept"]{--accent:var(--c-concept);}
+  body[data-section="mech"]{--accent:var(--c-mech);}
+  body[data-section="eval"]{--accent:var(--c-eval);}
+  h1,h2,h3,p{margin:0;}
+  h1,h2,h3{text-wrap:balance; letter-spacing:-0.01em;}
+  ::selection{background:var(--accent); color:#fff;}
+  .eyebrow{font-size:.74rem; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:var(--accent);}
+  .slide h1{font-size:clamp(1.7rem,3.2vw,2.9rem); font-weight:800; color:var(--ink);}
+  .body-text{font-size:clamp(1rem,1.25vw,1.2rem); font-weight:500; line-height:1.6; color:var(--ink-soft);}
+  .body-text b{color:var(--ink); font-weight:800;}
+  .tabular{font-variant-numeric:tabular-nums;}
+  .chrome-top{position:fixed; top:0; left:0; right:0; height:52px; z-index:50; display:flex; align-items:center; justify-content:space-between; padding:0 20px; pointer-events:none;}
+  .chrome-top > *{pointer-events:auto;}
+  .hour-badge{font-size:.72rem; font-weight:800; letter-spacing:.12em; color:var(--ink-faint); background:var(--paper-2); border:1px solid var(--line); padding:6px 12px; border-radius:999px;}
+  .chapter-chip{display:flex; align-items:center; gap:8px; font-size:.78rem; font-weight:700; color:var(--ink-soft); background:var(--paper-2); border:1px solid var(--line); padding:6px 14px 6px 8px; border-radius:999px;}
+  .chapter-chip .num{display:inline-flex; align-items:center; justify-content:center; width:20px;height:20px; border-radius:50%; background:var(--accent); color:#fff; font-size:.68rem; font-weight:800;}
+  .icon-btn{width:36px;height:36px; border-radius:50%; border:1px solid var(--line); background:var(--paper-2); color:var(--ink); font-size:1rem; cursor:pointer; display:flex; align-items:center; justify-content:center;}
+  .icon-btn:hover{background:var(--paper-3);}
+  .deck{position:absolute; inset:0; top:52px; bottom:64px;}
+  .slide{position:absolute; inset:0; display:none; flex-direction:column; padding:clamp(18px,3vw,40px) clamp(24px,5vw,80px); overflow:auto;}
+  .slide.active{display:flex;}
+  .slide-inner{display:flex; flex-direction:column; gap:clamp(12px,1.8vh,20px); max-width:1360px; width:100%; margin:0 auto; flex:1; min-height:0;}
+  .chrome-bottom{position:fixed; left:0; right:0; bottom:0; height:64px; z-index:50; display:flex; align-items:center; gap:14px; padding:0 clamp(14px,3vw,32px); background:linear-gradient(0deg, var(--paper) 60%, transparent);}
+  .nav-btn{width:40px;height:40px;border-radius:50%; border:1px solid var(--line); background:var(--paper-2); color:var(--ink); font-size:1.2rem; cursor:pointer; flex:none; display:flex; align-items:center; justify-content:center;}
+  .nav-btn:hover:not(:disabled){background:var(--accent); color:#fff; border-color:transparent;}
+  .nav-btn:disabled{opacity:.35; cursor:default;}
+  .progress{flex:1; display:flex; align-items:center; gap:5px; overflow-x:auto; scrollbar-width:none;}
+  .progress::-webkit-scrollbar{display:none;}
+  .dot{width:9px;height:9px;border-radius:50%; background:var(--paper-3); border:none; cursor:pointer; flex:none; transition:transform .15s ease;}
+  .dot.gap{width:14px; height:2px; border-radius:1px; background:transparent; cursor:default;}
+  .dot.active{transform:scale(1.5);}
+  .slide-counter{font-size:.8rem; font-weight:700; color:var(--ink-faint); flex:none; white-space:nowrap;}
+  .split{display:grid; grid-template-columns:1.05fr 1.35fr; gap:clamp(20px,4vw,52px); align-items:center; flex:1; min-height:0;}
+  @media (max-width:920px){ .split{grid-template-columns:1fr; overflow:auto;} }
+  .stack{display:flex; flex-direction:column; gap:12px; min-height:0;}
+  .center-col{display:flex; flex-direction:column; align-items:center; text-align:center; justify-content:center; gap:16px; flex:1;}
+  .visual-box{background:var(--surface-canvas); border:1px solid var(--line); border-radius:24px; padding:18px; box-shadow:var(--shadow); min-height:0; display:flex; flex-direction:column; gap:12px;}
+  .vocab-card{border-left:5px solid var(--accent); background:var(--paper-2); border-radius:14px; padding:12px 18px; display:flex; flex-direction:column; gap:4px;}
+  .vocab-term{font-size:1rem; font-weight:900; letter-spacing:.04em; color:var(--accent);}
+  .vocab-def{font-size:1rem; color:var(--ink); font-weight:600; line-height:1.4;}
+  .console{display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center; background:var(--paper-2); border:1px solid var(--line); border-radius:20px; padding:12px 16px;}
+  .field{display:flex; flex-direction:column; gap:6px; flex:1; min-width:180px;}
+  .field label{font-size:.76rem; font-weight:800; color:var(--ink-soft); display:flex; justify-content:space-between;}
+  .field label .val{color:var(--accent);}
+  input[type="range"]{width:100%; accent-color:var(--accent);}
+  .ctrl-btn{font:inherit; font-size:.82rem; font-weight:800; color:#fff; background:var(--accent); border:none; border-radius:999px; padding:8px 16px; cursor:pointer;}
+  .ctrl-btn.ghost{background:var(--paper-3); color:var(--ink); border:1px solid var(--line);}
+  .stat-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:10px;}
+  .stat-tile{background:var(--paper-2); border:1px solid var(--line); border-radius:14px; padding:12px 14px;}
+  .stat-tile .label{font-size:.7rem; font-weight:800; color:var(--ink-faint); letter-spacing:.05em; text-transform:uppercase;}
+  .stat-tile .value{font-size:1.15rem; font-weight:900; color:var(--ink); font-variant-numeric:tabular-nums;}
+  .stat-tile.accent .value{color:var(--accent);}
+  .card{background:var(--paper-2); border:1px solid var(--line); border-radius:18px; padding:16px 18px;}
+  .card-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px;}
+  .card.sm{padding:12px 14px;}
+  .card .ico{font-size:1.6rem;}
+  .card h3{font-size:1rem; margin-top:6px;}
+  .card p{font-size:.9rem; color:var(--ink-soft); margin-top:4px; line-height:1.45;}
+  .card.sm h3{font-size:.9rem;} .card.sm p{font-size:.8rem;}
+  .banner{border-radius:14px; padding:12px 16px; font-weight:800; font-size:.92rem; display:flex; align-items:center; gap:10px;}
+  .banner.warn{background:color-mix(in srgb, var(--warn) 18%, var(--paper-2)); color:var(--warn);}
+  .banner.good{background:color-mix(in srgb, var(--good) 18%, var(--paper-2)); color:var(--good);}
+  .banner.bad{background:color-mix(in srgb, var(--bad) 18%, var(--paper-2)); color:var(--bad);}
+  .banner.info{background:var(--paper-3); color:var(--ink); font-weight:600; align-items:flex-start;}
+  .roadmap{display:grid; grid-template-columns:repeat(4,1fr); gap:14px;}
+  .roadmap .stop{background:var(--paper-2); border-radius:18px; padding:16px 10px; text-align:center; border-top:5px solid var(--stop-color, var(--accent));}
+  .roadmap .stop .ico{font-size:2rem;}
+  .roadmap .stop .t{font-size:.8rem; font-weight:800; margin-top:6px;}
+  @media (max-width:920px){ .roadmap{grid-template-columns:repeat(2,1fr);} }
+  .kicker-big{font-size:clamp(2.2rem,5.6vw,3.9rem); font-weight:900; letter-spacing:-0.02em;}
+  .glow{color:var(--accent);}
+  .formula-box{background:var(--paper-2); border:1px solid var(--line); border-left:5px solid var(--accent); border-radius:14px; padding:14px 18px; font-size:clamp(1rem,1.5vw,1.3rem); font-weight:800; color:var(--ink);}
+  .formula-box .sub{display:block; font-size:.86rem; font-weight:500; color:var(--ink-faint); margin-top:6px;}
+  .table-wrap{border:1px solid var(--line); border-radius:14px; overflow:hidden; overflow-x:auto;}
+  .data-table{width:100%; border-collapse:collapse; font-size:.86rem;}
+  .data-table th,.data-table td{padding:8px 10px; text-align:center; font-variant-numeric:tabular-nums;}
+  .data-table thead th{background:var(--paper-3); color:var(--ink-soft); font-weight:800; font-size:.72rem; letter-spacing:.03em; text-transform:uppercase;}
+  .data-table tbody tr{border-top:1px solid var(--line);}
+  .data-table tbody tr.hl-row{background:color-mix(in srgb, var(--accent) 12%, transparent); font-weight:800;}
+  .footnote{font-size:.82rem; color:var(--ink-faint); font-weight:600;}
+  .lstm-canvas{width:100%; aspect-ratio:16/9; background:var(--surface-canvas); border-radius:14px;}
+  /* attention demo */
+  .att-sentence{display:flex; flex-wrap:wrap; gap:8px; justify-content:center;}
+  .att-word{padding:8px 12px; border-radius:10px; font-weight:800; font-size:1rem; border:1px solid var(--line); background:var(--paper-3); cursor:pointer; color:var(--ink);}
+  .att-word.query{outline:3px solid var(--accent); outline-offset:2px;}
+  pre{background:#10141c; color:#dfe6f2; border-radius:12px; padding:14px 16px; overflow-x:auto; font-size:.8rem; line-height:1.5; font-family:ui-monospace,Menlo,monospace; margin:0;}
+  pre .cmt{color:#7f8aa0;}
+  @media (prefers-reduced-motion: reduce){ *{transition:none !important; animation:none !important;} }
+</style>
+</head>
+<body data-section="why">
+  <div class="chrome-top">
+    <div style="display:flex; align-items:center; gap:10px;">
+      <div class="hour-badge">LSTM · INTRO TO ATTENTION</div>
+      <div class="chapter-chip" id="chapterChip" style="display:none;"><span class="num" id="chapterNum">1</span><span id="chapterLabel">—</span></div>
+    </div>
+    <button class="icon-btn" id="themeToggle" title="Toggle light / dark">🌗</button>
+  </div>
+
+  <main class="deck" id="deck">
+
+    <section class="slide" data-section="why" id="s0">
+      <div class="slide-inner center-col">
+        <div class="eyebrow">Generative AI · Class 43</div>
+        <h1 class="kicker-big">Longer memory,<br/>then <span class="glow">attention</span></h1>
+        <p class="body-text" style="max-width:820px;">A plain RNN forgets early words over a long sentence — its gradients vanish. The <b>LSTM</b> fixes this with a dedicated memory (cell state) controlled by learned <b>gates</b>. But even that reads one word at a time. The real leap is <b>attention</b>: let every word look directly at every other relevant word — the idea behind <b>Transformers</b> and LLMs.</p>
+        <div class="roadmap" style="width:100%; margin-top:6px;">
+          <div class="stop" style="--stop-color:var(--c-why);"><div class="ico">📉</div><div class="t">1 · Why RNNs fail</div></div>
+          <div class="stop" style="--stop-color:var(--c-concept);"><div class="ico">🚪</div><div class="t">2 · LSTM gates</div></div>
+          <div class="stop" style="--stop-color:var(--c-mech);"><div class="ico">🧮</div><div class="t">3 · Equations &amp; code</div></div>
+          <div class="stop" style="--stop-color:var(--c-eval);"><div class="ico">👁️</div><div class="t">4 · Attention</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 1 — WHY RNNs FAIL -->
+    <section class="slide" data-section="why" id="sW1">
+      <div class="slide-inner split">
+        <div class="stack">
+          <div class="eyebrow">Part I · RNN Recap &amp; Its Limits</div>
+          <h1>Great for sequences, but it <span class="glow">forgets</span></h1>
+          <p class="body-text">RNNs shine on <b>time series</b> and <b>speech</b> — any ordered data. But they have two problems:</p>
+          <div class="card-grid">
+            <div class="card sm" style="border-top:5px solid var(--bad);"><div class="ico">🧠</div><h3>Remembers everything</h3><p>No way to choose what to keep or drop — all mixed in one hidden state.</p></div>
+            <div class="card sm" style="border-top:5px solid var(--warn);"><div class="ico">📉</div><h3>Vanishing gradient</h3><p>Over many steps the learning signal shrinks to almost nothing.</p></div>
+          </div>
+        </div>
+        <div class="stack">
+          <div class="formula-box" style="font-size:1rem;">0.5² = 0.25 &nbsp;·&nbsp; 0.5¹⁰ ≈ 0.001 &nbsp;·&nbsp; 0.5²⁰ ≈ 0.0000009<span class="sub">If gradient factors repeatedly shrink, the signal reaching <b>earlier</b> timesteps becomes tiny — the <b>vanishing-gradient problem</b>.</span></div>
+          <div class="banner bad">🚩 "I lived in Chennai … later I moved to Bangalore." By the end of a long sentence, a plain RNN has nearly forgotten "Chennai".</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2 — LSTM GATES (interactive) -->
+    <section class="slide" data-section="concept" id="sC1">
+      <div class="slide-inner split">
+        <div class="stack">
+          <div class="eyebrow">Part II · LSTM = Long Short-Term Memory</div>
+          <h1>A special RNN with a <span class="glow">cell state</span> &amp; gates</h1>
+          <p class="body-text">An LSTM carries <b>two</b> things forward: the hidden state <b>hₜ</b> (info exposed at the current step) and a <b>cell state Cₜ</b> — a <b>dedicated pathway for carrying memory</b> across long distances. Learned <b>gates</b> decide what to keep, add and expose.</p>
+          <div class="card-grid">
+            <div class="card sm"><div class="ico">🗑️</div><h3>Forget</h3><p>How much <b>old</b> memory to keep.</p></div>
+            <div class="card sm"><div class="ico">➕</div><h3>Input</h3><p>How much <b>new</b> memory to add.</p></div>
+            <div class="card sm"><div class="ico">📢</div><h3>Output</h3><p>How much info to <b>expose</b>.</p></div>
+          </div>
+        </div>
+        <div class="stack">
+          <div class="vocab-card"><div class="vocab-term">Cell state Cₜ</div><div class="vocab-def">A conveyor belt for memory that is mostly <i>added to</i> and <i>scaled</i>, not rewritten — so gradients can flow far back without vanishing.</div></div>
+          <div class="banner info"><b>vs RNN:</b> an RNN carries only hₜ; the LSTM adds Cₜ, the long-term memory the gates protect.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" data-section="concept" id="sC2">
+      <div class="slide-inner stack">
+        <div class="eyebrow">Interactive · Drag the gates, watch the memory</div>
+        <h1>The forget &amp; input gates control the <span class="glow">cell state</span></h1>
+        <div class="split" style="gap:clamp(16px,3vw,36px);">
+          <div class="visual-box" style="flex:1;">
+            <canvas class="lstm-canvas" id="lstmCanvas" width="880" height="495"></canvas>
+          </div>
+          <div class="stack" style="justify-content:center;">
+            <div class="console">
+              <div class="field"><label>Forget gate f <span class="val" id="fVal">0.80</span></label><input type="range" id="fSlider" min="0" max="100" value="80"></div>
+              <div class="field"><label>Input gate i <span class="val" id="iVal">1.00</span></label><input type="range" id="iSlider" min="0" max="100" value="100"></div>
+            </div>
+            <div class="console" style="gap:10px;">
+              <button class="ctrl-btn" id="stepBtn">Feed next word ▸</button>
+              <button class="ctrl-btn ghost" id="resetBtn">↺ Reset</button>
+            </div>
+            <div class="formula-box" style="font-size:1rem;">Cₜ = f · Cₜ₋₁ + i · C̃ₜ<span class="sub">Keep f of the old memory, write i of the new candidate C̃ₜ.</span></div>
+            <div class="banner info" id="lstmReadout">Start: C = 0.60. With f = 0.8, i = 1.0, the first (neutral) word gives C = 0.8·0.6 = <b>0.48</b> — the forget gate kept 80%.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3 — EQUATIONS + CODE -->
+    <section class="slide" data-section="mech" id="sM1">
+      <div class="slide-inner split">
+        <div class="stack">
+          <div class="eyebrow">Part III · The Four Equations</div>
+          <h1>Three gates + a <span class="glow">candidate</span></h1>
+          <div class="formula-box" style="font-size:.98rem;">
+            fₜ = σ(W_f·[hₜ₋₁, xₜ] + b_f) &nbsp;<span style="color:var(--ink-faint)">forget</span><br/>
+            iₜ = σ(W_i·[hₜ₋₁, xₜ] + b_i) &nbsp;<span style="color:var(--ink-faint)">input</span><br/>
+            C̃ₜ = tanh(W_c·[hₜ₋₁, xₜ] + b_c) &nbsp;<span style="color:var(--ink-faint)">candidate</span><br/>
+            oₜ = σ(W_o·[hₜ₋₁, xₜ] + b_o) &nbsp;<span style="color:var(--ink-faint)">output</span>
+          </div>
+        </div>
+        <div class="stack">
+          <div class="formula-box" style="font-size:.98rem;">Cₜ = fₜ ⊙ Cₜ₋₁ + iₜ ⊙ C̃ₜ<span class="sub">update the memory: forget old, add new.</span></div>
+          <div class="formula-box" style="font-size:.98rem;">hₜ = oₜ ⊙ tanh(Cₜ)<span class="sub"><b>σ (sigmoid)</b> → <i>how much</i> to let through (0→1); <b>tanh</b> → the <i>sign/content</i> (−1→+1).</span></div>
+          <div class="banner info">All three gates are <b>σ</b> (how much); the candidate and the exposed memory use <b>tanh</b> (what content).</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" data-section="mech" id="sM2">
+      <div class="slide-inner split">
+        <div class="stack">
+          <div class="eyebrow">In Code · Swap One Line</div>
+          <h1>RNN → <span class="glow">LSTM</span></h1>
+          <p class="body-text">In PyTorch, upgrading the sentiment classifier to an LSTM is almost a drop-in: swap <code>nn.RNN</code> for <code>nn.LSTM</code>. The LSTM returns the cell state too, as <code>(h_n, c_n)</code>.</p>
+          <div class="banner good">✓ Same training loop, same CrossEntropy + Adam — just a stronger memory cell.</div>
+        </div>
+        <pre><code>class SentimentLSTM(nn.Module):
+  def __init__(self, vocab_size):
+    self.embedding = nn.Embedding(vocab_size, 8)
+    self.lstm = nn.LSTM(8, 16, batch_first=True)
+    self.fc   = nn.Linear(16, 2)
+  def forward(self, x):
+    x = self.embedding(x)
+    output, (h_n, c_n) = self.lstm(x)  <span class="cmt"># h AND cell state</span>
+    return self.fc(h_n[-1])            <span class="cmt"># final hidden state</span></code></pre>
+      </div>
+    </section>
+
+    <section class="slide" data-section="mech" id="sM3">
+      <div class="slide-inner stack">
+        <div class="eyebrow">Four Interview Questions</div>
+        <h1>What they'll <span class="glow">ask</span></h1>
+        <div class="card-grid">
+          <div class="card sm"><div class="ico">❓</div><h3>Why was LSTM introduced?</h3><p>To help RNNs learn <b>long-range dependencies</b> more efficiently through <b>controlled memory updates</b>.</p></div>
+          <div class="card sm"><div class="ico">🚪</div><h3>The 3 important gates?</h3><p>Forget, Input, Output — plus the candidate memory C̃ and the ⊙ update step.</p></div>
+          <div class="card sm"><div class="ico">🔁</div><h3>Weights shared across time?</h3><p><b>Yes</b> — like an RNN, the same gate weights are reused at every timestep.</p></div>
+          <div class="card sm" style="border-top:5px solid var(--bad);"><div class="ico">⚠️</div><h3>Does it fully solve vanishing GD?</h3><p><b>No.</b> It greatly reduces it, but very long sequences still struggle — which motivates attention.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4 — ATTENTION -->
+    <section class="slide" data-section="eval" id="sE1">
+      <div class="slide-inner split">
+        <div class="stack">
+          <div class="eyebrow">Part IV · Intro to Attention</div>
+          <h1>Let every word look at <span class="glow">every other word</span></h1>
+          <p class="body-text">Even an LSTM reads <b>one word at a time</b>. Consider: <i>"The battery of the speaker, which I purchased after reading many reviews, stopped working."</i> To understand "stopped working", the model should reach straight back to "battery".</p>
+          <div class="formula-box" style="font-size:1rem;">Q: can each word directly use information from other relevant words?<span class="sub">Not step-by-step through a bottleneck memory — <b>directly</b>.</span></div>
+        </div>
+        <div class="stack">
+          <div class="vocab-card"><div class="vocab-term">Attention</div><div class="vocab-def">A mechanism that lets a model <b>assign importance</b> to information from different token positions when computing a representation. A <b>parallel</b> model — all words at once.</div></div>
+          <div class="banner good"><b>Attention helps a model decide how much info to use from different words.</b></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" data-section="eval" id="sE2">
+      <div class="slide-inner stack">
+        <div class="eyebrow">Interactive · Click a word to see what it attends to</div>
+        <h1>A word's meaning is <span class="glow">refined</span> by context</h1>
+        <div class="split" style="gap:clamp(16px,3vw,36px);">
+          <div class="visual-box" style="flex:1; justify-content:center; gap:16px;">
+            <div class="att-sentence" id="attSentence"></div>
+            <div class="stat-grid" id="attBars" style="width:100%;"></div>
+          </div>
+          <div class="stack" style="justify-content:center;">
+            <div class="banner info" id="attReadout">Click a highlighted word. The bars show how much it "attends" to each other word to understand itself.</div>
+            <div class="vocab-card"><div class="vocab-term">Word importance w.r.t. context</div><div class="vocab-def">Each word's vector is <b>refined &amp; revised</b> by comparing it (a Query) against all words, assigning weights, and combining them.</div></div>
+            <div class="footnote">"irritation" leans on "cream" and "skin"; "it" resolves to "cream". Illustrative attention weights.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" data-section="eval" id="sE3">
+      <div class="slide-inner split">
+        <div class="stack">
+          <div class="eyebrow">Query, Key, Value</div>
+          <h1>Compare, weight, <span class="glow">combine</span></h1>
+          <table class="data-table" style="text-align:left;">
+            <tbody>
+              <tr><td style="text-align:left;"><b>Q — Query</b></td><td style="text-align:left;">What information am I looking for?</td></tr>
+              <tr><td style="text-align:left;"><b>K — Key</b></td><td style="text-align:left;">What can I compare against? (which records match)</td></tr>
+              <tr><td style="text-align:left;"><b>V — Value</b></td><td style="text-align:left;">What info do I actually use to answer the query?</td></tr>
+            </tbody>
+          </table>
+          <div class="banner info"><b>Steps:</b> compare the current word with all words (Q·K) → assign weights (softmax) → combine the values.</div>
+        </div>
+        <div class="stack">
+          <div class="formula-box">Attention(Q, K, V) = softmax( QKᵀ / √d_k ) · V<span class="sub">QKᵀ scores every word pair; ÷√d_k (e.g. √300) stabilises; softmax turns scores into weights; ·V combines the values.</span></div>
+          <div class="vocab-card"><div class="vocab-term">Positional embedding</div><div class="vocab-def">Attention sees all words at once, so it has no order. We <b>add</b> a positional signal (sinusoidal waves) to each input embedding so position is encoded.</div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" data-section="eval" id="sE4">
+      <div class="slide-inner center-col">
+        <div class="eyebrow">Recap &amp; What's Next</div>
+        <h1 class="kicker-big">From memory to <span class="glow">attention</span></h1>
+        <p class="body-text" style="max-width:800px;">The <b>LSTM</b> adds a protected <b>cell state</b> and three <b>gates</b> (forget, input, output) to carry long-range memory — reducing, though not erasing, vanishing gradients. <b>Attention</b> then drops the one-word-at-a-time bottleneck entirely: each word attends <i>directly</i> to every relevant word via <b>Q, K, V</b>, in parallel.</p>
+        <div class="banner info" style="max-width:800px;"><b>Next: Transformers</b> — stacking attention (self-attention, multi-head, positional embeddings) into the architecture behind every modern LLM. 📄 <i>"Attention Is All You Need"</i>.</div>
+      </div>
+    </section>
+
+  </main>
+
+  <nav class="chrome-bottom">
+    <button class="nav-btn" id="prevBtn" aria-label="Previous slide">‹</button>
+    <div class="progress" id="progress"></div>
+    <div class="slide-counter"><span id="curNum" class="tabular">1</span> / <span id="totalNum" class="tabular">—</span></div>
+    <button class="nav-btn" id="nextBtn" aria-label="Next slide">›</button>
+  </nav>
+
+<script>
+"use strict";
+const $=(s,e=document)=>e.querySelector(s);
+const $$=(s,e=document)=>[...e.querySelectorAll(s)];
+const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+const slideEls=$$('.slide');
+let cur=0;
+const CHAPTERS={why:{num:1,label:'Why RNNs Fail'},concept:{num:2,label:'LSTM Gates'},mech:{num:3,label:'Equations &amp; Code'},eval:{num:4,label:'Attention'}};
+const onEnter={};
+function buildDots(){const w=$('#progress');w.innerHTML='';let last=null;slideEls.forEach((s,i)=>{if(last!==null&&s.dataset.section!==last){const g=document.createElement('span');g.className='dot gap';w.appendChild(g);}const b=document.createElement('button');b.className='dot';b.setAttribute('aria-label','Go to slide '+(i+1));b.addEventListener('click',()=>goTo(i));w.appendChild(b);last=s.dataset.section;});}
+function goTo(i){i=clamp(i,0,slideEls.length-1);slideEls[cur].classList.remove('active');cur=i;const s=slideEls[cur];s.classList.add('active');document.body.dataset.section=s.dataset.section;const chip=$('#chapterChip'),m=CHAPTERS[s.dataset.section];if(m){chip.style.display='flex';$('#chapterNum').textContent=m.num;$('#chapterLabel').innerHTML=m.label;}else chip.style.display='none';$('#curNum').textContent=cur+1;$('#prevBtn').disabled=cur===0;$('#nextBtn').disabled=cur===slideEls.length-1;$$('.dot:not(.gap)',$('#progress')).forEach((d,idx)=>d.classList.toggle('active',idx===cur));const fn=onEnter[s.id];if(fn)requestAnimationFrame(fn);}
+function next(){if(cur<slideEls.length-1)goTo(cur+1);}
+function prev(){if(cur>0)goTo(cur-1);}
+$('#nextBtn').addEventListener('click',next);$('#prevBtn').addEventListener('click',prev);
+window.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();next();}else if(e.key==='ArrowLeft'){e.preventDefault();prev();}});
+const themeBtn=$('#themeToggle');
+(function(){const t=localStorage.getItem('sv-theme-lstm');if(t)document.documentElement.setAttribute('data-theme',t);})();
+themeBtn.addEventListener('click',()=>{const now=document.documentElement.getAttribute('data-theme');const dark=now?now==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;const nt=dark?'light':'dark';document.documentElement.setAttribute('data-theme',nt);localStorage.setItem('sv-theme-lstm',nt);drawLSTM();});
+
+/* ---- LSTM cell-state demo ---- */
+function cssVar(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+// each word carries a candidate memory value C~ in [-1,1]; first is neutral to reproduce 0.6*0.8=0.48
+const LWORDS=[{w:"I",c:0.0},{w:"lived",c:0.3},{w:"in",c:0.0},{w:"Chennai",c:0.9},{w:"later",c:-0.2},{w:"moved",c:-0.5},{w:"to",c:0.0},{w:"Bangalore",c:0.8}];
+let C=0.60, lt=0;
+function drawLSTM(){
+  const cv=$('#lstmCanvas'); if(!cv) return;
+  const ctx=cv.getContext('2d'); const W=cv.width,H=cv.height; ctx.clearRect(0,0,W,H);
+  const ink=cssVar('--ink')||'#222', soft=cssVar('--ink-soft')||'#555', faint=cssVar('--ink-faint')||'#888', line=cssVar('--line')||'#ccc';
+  const accent=cssVar('--c-concept')||'#B0670C', good=cssVar('--good')||'#1C8C5A', bad=cssVar('--bad')||'#C23B3B';
+  const f=parseInt($('#fSlider').value,10)/100, i=parseInt($('#iSlider').value,10)/100;
+  $('#fVal').textContent=f.toFixed(2); $('#iVal').textContent=i.toFixed(2);
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  // words row
+  ctx.font='bold 15px -apple-system,Arial';
+  const n=LWORDS.length, x0=40, gapw=(W-80)/n;
+  for(let k=0;k<n;k++){
+    const x=x0+k*gapw+gapw/2;
+    const done=k<lt, curw=(k===lt-1);
+    ctx.fillStyle=curw?accent:(done?ink:faint);
+    ctx.fillText(LWORDS[k].w, x, 46);
+    if(done){ ctx.font='11px -apple-system,Arial'; ctx.fillStyle=faint; ctx.fillText('C̃='+LWORDS[k].c.toFixed(1), x, 66); ctx.font='bold 15px -apple-system,Arial'; }
+  }
+  // cell-state conveyor belt
+  const beltY=150; ctx.strokeStyle=line; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(40,beltY); ctx.lineTo(W-40,beltY); ctx.stroke();
+  ctx.fillStyle=soft; ctx.font='bold 13px -apple-system,Arial'; ctx.textAlign='left'; ctx.fillText('cell state Cₜ (memory conveyor)', 44, beltY-18); ctx.textAlign='center';
+  // big memory bar
+  const barX=W/2-180, barY=230, barW=360, barH=150;
+  ctx.fillStyle=cssVar('--paper-3')||'#e6e6e6'; ctx.fillRect(barX, barY, barW, barH);
+  ctx.strokeStyle=line; ctx.lineWidth=1; ctx.strokeRect(barX, barY, barW, barH);
+  // zero line
+  const midX=barX+barW/2; ctx.strokeStyle=faint; ctx.setLineDash([4,4]); ctx.beginPath(); ctx.moveTo(midX,barY); ctx.lineTo(midX,barY+barH); ctx.stroke(); ctx.setLineDash([]);
+  // fill proportional to C in [-1,1]
+  const cc=clamp(C,-1,1); const half=barW/2;
+  ctx.fillStyle = cc>=0?good:bad;
+  if(cc>=0) ctx.fillRect(midX, barY+10, cc*half, barH-20); else ctx.fillRect(midX+cc*half, barY+10, -cc*half, barH-20);
+  ctx.fillStyle=ink; ctx.font='bold 34px -apple-system,Arial'; ctx.fillText('C = '+C.toFixed(3), W/2, barY+barH+40);
+  // readout
+  const r=$('#lstmReadout');
+  if(lt===0) r.innerHTML='Start: C = 0.60. Press <b>Feed next word</b>. With f = '+f.toFixed(2)+', the forget gate keeps '+Math.round(f*100)+'% of the old memory.';
+  else { const wd=LWORDS[lt-1]; r.innerHTML='Word <b>“'+wd.w+'”</b> (C̃='+wd.c.toFixed(1)+'): C = '+f.toFixed(2)+'·C_prev + '+i.toFixed(2)+'·'+wd.c.toFixed(1)+' = <b>'+C.toFixed(3)+'</b>'; }
+  $('#stepBtn').disabled = lt>=n;
+}
+function stepLSTM(){
+  if(lt>=LWORDS.length) return;
+  const f=parseInt($('#fSlider').value,10)/100, i=parseInt($('#iSlider').value,10)/100;
+  C = f*C + i*LWORDS[lt].c; lt++;
+  drawLSTM();
+}
+$('#stepBtn').addEventListener('click',stepLSTM);
+$('#resetBtn').addEventListener('click',()=>{ C=0.60; lt=0; $('#stepBtn').disabled=false; drawLSTM(); });
+$('#fSlider').addEventListener('input',drawLSTM);
+$('#iSlider').addEventListener('input',drawLSTM);
+onEnter['sC2']=drawLSTM;
+
+/* ---- Attention demo ---- */
+const ATT_WORDS=["the","cream","smelled","nice","but","it","caused","irritation","on","my","skin"];
+// illustrative attention weights: query index -> weights over words
+const ATT={
+  7:{1:0.42,10:0.30,6:0.14,7:0.08,3:0.06},   // irritation -> cream, skin, caused
+  5:{1:0.55,7:0.18,6:0.12,5:0.08,10:0.07},    // it -> cream
+  3:{1:0.40,2:0.28,3:0.12,7:0.12,10:0.08},    // nice -> cream, smelled
+  10:{1:0.38,7:0.30,10:0.14,6:0.10,3:0.08}    // skin -> cream, irritation
+};
+let attQ=7;
+function renderAtt(){
+  const s=$('#attSentence'); if(!s) return;
+  s.innerHTML='';
+  const weights=ATT[attQ]||{};
+  ATT_WORDS.forEach((w,idx)=>{
+    const el=document.createElement('span'); el.className='att-word'+(idx===attQ?' query':'');
+    const wt=weights[idx]||0;
+    el.style.background='color-mix(in srgb, var(--c-eval) '+Math.round(wt*120)+'%, var(--paper-3))';
+    if(wt>0.25) el.style.color='#fff';
+    el.textContent=w;
+    if(ATT[idx]) el.addEventListener('click',()=>{attQ=idx; renderAtt();});
+    s.appendChild(el);
+  });
+  const bars=$('#attBars'); bars.innerHTML='';
+  Object.entries(weights).sort((a,b)=>b[1]-a[1]).slice(0,4).forEach(([idx,wt])=>{
+    const tile=document.createElement('div'); tile.className='stat-tile accent';
+    tile.innerHTML='<div class="label">'+ATT_WORDS[idx]+'</div><div class="value">'+Math.round(wt*100)+'%</div>';
+    bars.appendChild(tile);
+  });
+  $('#attReadout').innerHTML='<b>“'+ATT_WORDS[attQ]+'”</b> attends most to <b>'+ATT_WORDS[Object.entries(weights).sort((a,b)=>b[1]-a[1])[0][0]]+'</b> — that’s the context it needs. Click another highlighted word (cream-linked) to compare.';
+}
+onEnter['sE2']=renderAtt;
+
+buildDots();
+$('#totalNum').textContent=slideEls.length;
+const dl=parseInt(new URLSearchParams(location.search).get('slide'),10);
+goTo(Number.isFinite(dl)?dl-1:0);
+</script>
+</body>
+</html>

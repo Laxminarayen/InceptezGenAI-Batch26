@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>LSTM &amp; Attention — Reference Notes</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root{ --paper:#F6F0E1; --paper-2:#EDE3CC; --paper-3:#E4D8BC; --ink:#20283A; --ink-soft:#4E5670; --ink-faint:#7C7A63; --line: rgba(32,40,58,.16); --accent:#6B4FA0; --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif; --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace; }
+  @media (prefers-color-scheme: dark){ :root{ --paper:#161A24; --paper-2:#1E2432; --paper-3:#272E40; --ink:#EFE9DA; --ink-soft:#B9BECC; --ink-faint:#8C8F7E; --line: rgba(239,233,218,.16); --accent:#B49AE0; } }
+  *{box-sizing:border-box;}
+  body{ margin:0; font-family:var(--font); background:var(--paper); color:var(--ink); -webkit-font-smoothing:antialiased; line-height:1.65; }
+  .wrap{max-width:860px; margin:0 auto; padding:clamp(24px,5vw,56px) clamp(18px,4vw,32px) 90px;}
+  .kicker{font-size:.76rem; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:var(--accent);}
+  h1{font-size:clamp(1.8rem,4vw,2.5rem); font-weight:900; letter-spacing:-0.01em; margin:8px 0 10px;}
+  .abstract{color:var(--ink-soft); font-size:1.02rem; margin-bottom:10px; max-width:680px;}
+  .related-links{display:flex; flex-wrap:wrap; gap:10px; margin:16px 0 36px;}
+  .related-links a{display:inline-flex; align-items:center; gap:8px; font-size:.88rem; font-weight:700; color:var(--ink); background:var(--paper-2); border:1px solid var(--line); border-radius:999px; padding:9px 18px; text-decoration:none;}
+  .related-links a:hover{border-color:var(--accent); color:var(--accent);}
+  .toc{background:var(--paper-2); border:1px solid var(--line); border-radius:14px; padding:18px 22px; margin-bottom:36px;}
+  .toc-title{font-size:.78rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-faint); margin-bottom:10px;}
+  .toc ol{margin:0; padding-left:20px; columns:2; column-gap:28px;}
+  .toc li{margin-bottom:6px; break-inside:avoid;}
+  .toc a{color:var(--ink-soft); text-decoration:none; font-size:.92rem;}
+  .toc a:hover{color:var(--accent);}
+  @media (max-width:640px){ .toc ol{columns:1;} }
+  h2{font-size:1.4rem; font-weight:900; margin:48px 0 14px; padding-top:18px; border-top:1px solid var(--line); scroll-margin-top:20px;}
+  h2:first-of-type{border-top:none; padding-top:0; margin-top:0;}
+  h2 .num{color:var(--accent); font-variant-numeric:tabular-nums; margin-right:8px;}
+  h3{font-size:1.06rem; font-weight:800; margin:24px 0 8px; color:var(--accent);}
+  p{margin:0 0 12px; color:var(--ink-soft);}
+  p b, li b{color:var(--ink);}
+  ul, ol{margin:0 0 14px; padding-left:22px; color:var(--ink-soft);}
+  li{margin-bottom:6px;}
+  .formula{background:var(--paper-2); border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:10px; padding:14px 18px; margin:14px 0; font-weight:700; color:var(--ink); font-size:1.02rem;}
+  .formula .sub{display:block; font-weight:500; font-size:.86rem; color:var(--ink-faint); margin-top:4px;}
+  table{width:100%; border-collapse:collapse; margin:14px 0 18px; font-size:.9rem;}
+  th, td{padding:9px 12px; text-align:left; border:1px solid var(--line); vertical-align:top;}
+  thead th{background:var(--paper-2); font-weight:800; font-size:.76rem; text-transform:uppercase; letter-spacing:.03em; color:var(--ink-soft);}
+  .note{background:var(--paper-2); border:1px solid var(--line); border-radius:10px; padding:12px 16px; font-size:.9rem; color:var(--ink-soft); margin:14px 0;}
+  .note b{color:var(--ink);}
+  .note.warn{border-left:4px solid var(--accent);}
+  code{background:var(--paper-2); border-radius:5px; padding:1px 6px; font-size:.9em; font-family:var(--mono);}
+  pre{background:#10141c; color:#dfe6f2; border:1px solid var(--line); border-radius:12px; padding:16px 18px; overflow-x:auto; margin:14px 0 18px; font-size:.86rem; line-height:1.55; font-family:var(--mono);}
+  pre code{background:none; padding:0; font-size:1em; color:inherit;}
+  pre .cmt{color:#7f8aa0;}
+  .pill-row{display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 20px;}
+  .pill{background:var(--paper-2); border:1px solid var(--line); border-radius:999px; padding:6px 14px; font-size:.82rem; font-weight:700; color:var(--ink);}
+  .summary-box{background:var(--paper-2); border:1px solid var(--line); border-radius:14px; padding:18px 22px; margin:16px 0;}
+  .summary-box h3{margin-top:0;}
+  .fig{margin:20px 0 22px; background:var(--paper-2); border:1px solid var(--line); border-radius:14px; padding:18px 18px 10px;}
+  .fig svg{display:block; width:100%; height:auto;}
+  .fig figcaption{font-size:.82rem; color:var(--ink-faint); margin-top:12px; text-align:center; line-height:1.5;}
+  .fig text{font-family:var(--font);}
+  .fig .lbl{font-size:13px; font-weight:800; fill:var(--ink);}
+  .fig .lbl-s{font-size:12px; font-weight:600; fill:var(--ink-soft);}
+  .fig .lbl-f{font-size:11px; font-weight:600; fill:var(--ink-faint);}
+  .fig .teal{stroke:#3B6E63;} .fig .amber{stroke:#B0670C;} .fig .blue{stroke:#1E6FA8;} .fig .purple{stroke:#6B4FA0;}
+  .fig .f-teal{fill:#3B6E63;} .fig .f-amber{fill:#B0670C;} .fig .f-blue{fill:#1E6FA8;} .fig .f-purple{fill:#6B4FA0;}
+  @media (prefers-color-scheme: dark){
+    .fig .teal{stroke:#6FB3A3;} .fig .amber{stroke:#E0A24C;} .fig .blue{stroke:#5CA6DE;} .fig .purple{stroke:#B49AE0;}
+    .fig .f-teal{fill:#6FB3A3;} .fig .f-amber{fill:#E0A24C;} .fig .f-blue{fill:#5CA6DE;} .fig .f-purple{fill:#B49AE0;}
+  }
+  .fig .box{fill:var(--paper-3); stroke:var(--line); stroke-width:1.4;}
+  .fig .flow{stroke:var(--ink-soft); stroke-width:1.6; fill:none;}
+  .fig .gate{fill:color-mix(in srgb,#B0670C 18%,var(--paper-3)); stroke:#B0670C; stroke-width:1.4;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">Reference Notes · Generative AI</div>
+  <h1>LSTM &amp; Introduction to Attention</h1>
+  <p class="abstract">Plain RNNs forget early words because gradients vanish over long sequences. The LSTM adds a protected cell state and three learned gates (forget, input, output) to carry long-range memory. Attention then removes the one-word-at-a-time bottleneck entirely — letting every word attend directly to every relevant word via Query, Key and Value — the idea behind Transformers.</p>
+
+  <div class="related-links">
+    <a href="classwork-notes.html">📝 Classwork Notes (Day 43 write-up)</a>
+    <a href="lstm-attention-slides.html">🖥️ Slide Deck (LSTM gate + attention demos)</a>
+    <a href="lstm-attention-code-explanation.html">📓 Code explanation (notebook)</a>
+    <a href="AttentionISAllyouNeedPaper.pdf">📄 Paper: Attention Is All You Need</a>
+    <a href="../42.%20Language%20Modelling%20RNN/language-modelling-rnn-textbook-notes.html">📚 Language Modelling (Class 42)</a>
+  </div>
+
+  <div class="toc">
+    <div class="toc-title">Contents</div>
+    <ol>
+      <li><a href="#s1">RNN Recap &amp; Disadvantages</a></li>
+      <li><a href="#s2">The Vanishing-Gradient Problem</a></li>
+      <li><a href="#s3">LSTM: Cell State &amp; Gates</a></li>
+      <li><a href="#s4">The Forget Gate</a></li>
+      <li><a href="#s5">Input Gate &amp; Cell Update</a></li>
+      <li><a href="#s6">Output Gate</a></li>
+      <li><a href="#s7">RNN → LSTM in Code</a></li>
+      <li><a href="#s8">The Attention Idea</a></li>
+      <li><a href="#s9">Query, Key, Value</a></li>
+      <li><a href="#s10">Summary</a></li>
+    </ol>
+  </div>
+
+  <h2 id="s1"><span class="num">1.</span>RNN Recap &amp; Disadvantages</h2>
+  <p>RNNs handle ordered data — <b>time series</b>, <b>speech</b>, text — with the recurrence hₜ = tanh(Wₓ·xₜ + W_h·hₜ₋₁ + b), using <b>shared weights</b> (Wₓ, W_h don't change from word 1 to word 2). But they have two weaknesses:</p>
+  <ol>
+    <li><b>They remember everything</b> — a single hidden state with no mechanism to selectively keep or discard.</li>
+    <li><b>Vanishing gradient</b> — during backpropagation through time the gradient factors multiply and shrink.</li>
+  </ol>
+
+  <h2 id="s2"><span class="num">2.</span>The Vanishing-Gradient Problem</h2>
+  <div class="formula">0.5² = 0.25 &nbsp;·&nbsp; 0.5¹⁰ ≈ 0.001 &nbsp;·&nbsp; 0.5²⁰ ≈ 0.00000095<span class="sub">If each step's gradient factor is below 1, repeated multiplication drives the product toward zero.</span></div>
+  <p>So the <b>learning signal reaching earlier timesteps becomes very small</b> — the network can't learn long-range dependencies. "I lived in <b>Chennai</b> … later moved to Bangalore": by the end of a long sentence, the influence of "Chennai" has nearly vanished.</p>
+
+  <h2 id="s3"><span class="num">3.</span>LSTM: Cell State &amp; Gates</h2>
+  <p>An <b>LSTM (Long Short-Term Memory)</b> is a special RNN that carries <b>two</b> states forward: the hidden state <b>hₜ</b> (exposed info) and a <b>cell state Cₜ</b> — a dedicated memory pathway. Learned <b>gates</b> decide what to keep, add and expose.</p>
+
+  <figure class="fig">
+    <svg viewBox="0 0 640 180" role="img" aria-label="An RNN cell carries only a hidden state; an LSTM cell carries a hidden state and a separate cell-state memory line.">
+      <!-- RNN -->
+      <text class="lbl f-blue" x="150" y="24" text-anchor="middle">RNN — one line (hₜ)</text>
+      <rect x="90" y="56" width="120" height="60" class="box" style="stroke:#1E6FA8;stroke-width:2;"/><text class="f-blue lbl" x="150" y="90" text-anchor="middle">tanh</text>
+      <path class="flow" d="M30,86 H90" style="stroke:#1E6FA8;"/><polygon points="90,86 80,81 80,91" fill="#1E6FA8"/>
+      <path class="flow" d="M210,86 H280" style="stroke:#1E6FA8;"/><polygon points="280,86 270,81 270,91" fill="#1E6FA8"/>
+      <text class="lbl-f" x="150" y="138" text-anchor="middle">hₜ only — memory &amp; output are the same</text>
+      <!-- divider -->
+      <line x1="320" y1="14" x2="320" y2="150" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="4 5"/>
+      <!-- LSTM -->
+      <text class="lbl f-amber" x="490" y="24" text-anchor="middle">LSTM — two lines (Cₜ &amp; hₜ)</text>
+      <path class="flow" d="M350,56 H630" style="stroke:#3B6E63;stroke-width:3;"/><polygon points="630,56 620,51 620,61" fill="#3B6E63"/>
+      <text class="f-teal lbl-s" x="360" y="48">Cₜ (cell state · memory)</text>
+      <rect x="430" y="78" width="120" height="54" class="box" style="stroke:#B0670C;stroke-width:2;"/><text class="f-amber lbl" x="490" y="106" text-anchor="middle">gates</text>
+      <path class="flow" d="M490,78 V66" style="stroke:#3B6E63;"/>
+      <path class="flow" d="M350,116 H430" style="stroke:#1E6FA8;"/><polygon points="430,116 420,111 420,121" fill="#1E6FA8"/>
+      <path class="flow" d="M550,116 H630" style="stroke:#1E6FA8;"/><polygon points="630,116 620,111 620,121" fill="#1E6FA8"/>
+      <text class="f-blue lbl-s" x="360" y="132">hₜ (hidden · exposed)</text>
+    </svg>
+    <figcaption><b>Fig 1.</b> The key difference: an RNN has a single line, so memory and output are the same hₜ. An LSTM adds a separate <b>cell-state line Cₜ</b> — a conveyor belt for memory that the gates protect.</figcaption>
+  </figure>
+
+  <figure class="fig">
+    <svg viewBox="0 0 640 210" role="img" aria-label="Inside an LSTM cell: forget gate scales the cell state, input gate and candidate add new memory, output gate produces the hidden state.">
+      <!-- cell state belt -->
+      <path class="flow" d="M30,46 H610" style="stroke:#3B6E63;stroke-width:3;"/><polygon points="610,46 600,41 600,51" fill="#3B6E63"/>
+      <text class="f-teal lbl-s" x="34" y="34">Cₜ₋₁</text><text class="f-teal lbl-s" x="590" y="34" text-anchor="end">Cₜ</text>
+      <!-- forget multiply -->
+      <circle cx="170" cy="46" r="13" class="gate"/><text class="lbl" x="170" y="50" text-anchor="middle">×</text>
+      <rect x="140" y="92" width="60" height="30" class="gate" rx="5"/><text class="lbl-s" x="170" y="111" text-anchor="middle">fₜ σ</text>
+      <path class="flow" d="M170,92 V59"/>
+      <text class="lbl-f" x="170" y="140" text-anchor="middle">forget:</text><text class="lbl-f" x="170" y="154" text-anchor="middle">keep old</text>
+      <!-- input add -->
+      <circle cx="340" cy="46" r="13" class="gate"/><text class="lbl" x="340" y="50" text-anchor="middle">+</text>
+      <circle cx="340" cy="92" r="12" class="gate"/><text class="lbl-s" x="340" y="96" text-anchor="middle">×</text>
+      <rect x="282" y="120" width="52" height="28" class="gate" rx="5"/><text class="lbl-s" x="308" y="138" text-anchor="middle">iₜ σ</text>
+      <rect x="346" y="120" width="56" height="28" class="box" rx="5" style="stroke:#1E6FA8;"/><text class="f-blue lbl-s" x="374" y="138" text-anchor="middle">C̃ₜ tanh</text>
+      <path class="flow" d="M308,120 L336,104"/><path class="flow" d="M374,120 L344,104"/><path class="flow" d="M340,80 V59"/>
+      <text class="lbl-f" x="342" y="172" text-anchor="middle">input: add new</text>
+      <!-- output -->
+      <circle cx="520" cy="86" r="12" class="gate"/><text class="lbl-s" x="520" y="90" text-anchor="middle">×</text>
+      <rect x="470" y="120" width="56" height="28" class="gate" rx="5"/><text class="lbl-s" x="498" y="138" text-anchor="middle">oₜ σ</text>
+      <text class="f-teal lbl-s" x="548" y="60">tanh(Cₜ)</text>
+      <path class="flow" d="M520,52 V74"/><path class="flow" d="M498,120 L512,96"/>
+      <path class="flow" d="M520,98 V140" style="stroke:#1E6FA8;"/><polygon points="520,140 515,130 525,130" fill="#1E6FA8"/>
+      <text class="f-blue lbl-s" x="520" y="156" text-anchor="middle">hₜ (output)</text>
+    </svg>
+    <figcaption><b>Fig 2.</b> Inside the LSTM. The <b>forget</b> gate scales the old cell state (×), the <b>input</b> gate adds a filtered candidate (×, then +), and the <b>output</b> gate exposes a tanh-squashed view of the memory as hₜ.</figcaption>
+  </figure>
+
+  <h2 id="s4"><span class="num">4.</span>The Forget Gate — How Much Old Memory to Keep</h2>
+  <div class="formula">fₜ = σ(W_f·[hₜ₋₁, xₜ] + b_f)<span class="sub">Outputs a value 0–1 per memory element: 0 = forget, 1 = keep.</span></div>
+  <p>Worked example: if the previous memory C<sub>prev</sub> = 0.6 and the forget gate fₜ = 0.8, the kept memory is <b>0.6 × 0.8 = 0.48</b> — it retained 80%. ("I lived in Chennai … later moved to Bangalore" — the gate decides how much of "Chennai" to retain.)</p>
+
+  <h2 id="s5"><span class="num">5.</span>Input Gate &amp; Cell Update</h2>
+  <p>The <b>input gate</b> controls how much of the newly calculated information is actually useful for the memory, and a <b>candidate memory</b> proposes what to write:</p>
+  <div class="formula">
+    iₜ = σ(W_i·[hₜ₋₁, xₜ] + b_i) &nbsp;<span style="color:var(--ink-faint)">how much new to write</span><br/>
+    C̃ₜ = tanh(W_c·[hₜ₋₁, xₜ] + b_c) &nbsp;<span style="color:var(--ink-faint)">what the new info is</span>
+  </div>
+  <p>The cell state then combines forgetting the old and adding the new:</p>
+  <div class="formula">Cₜ = fₜ ⊙ Cₜ₋₁ + iₜ ⊙ C̃ₜ<span class="sub">Two questions it answers: (1) what new information could be useful? (2) how much should be written to memory?</span></div>
+
+  <h2 id="s6"><span class="num">6.</span>Output Gate — What to Expose</h2>
+  <div class="formula">
+    oₜ = σ(W_o·[hₜ₋₁, xₜ] + b_o) &nbsp;·&nbsp; hₜ = oₜ ⊙ tanh(Cₜ)
+    <span class="sub"><b>Sigmoid</b> decides <i>how much</i> to let through (0 → 1); <b>tanh</b> decides the <i>sign / content</i> of the context (−1 → +1). hₜ is the filtered, exposed view of the memory.</span>
+  </div>
+
+  <h2 id="s7"><span class="num">7.</span>RNN → LSTM in Code</h2>
+  <pre><code>class SentimentLSTM(nn.Module):
+  def __init__(self, vocab_size):
+    self.embedding = nn.Embedding(vocab_size, 8)
+    self.lstm = nn.LSTM(8, 16, batch_first=True)   <span class="cmt"># was nn.RNN(8, 16)</span>
+    self.fc   = nn.Linear(16, 2)
+  def forward(self, x):
+    x = self.embedding(x)
+    output, (h_n, c_n) = self.lstm(x)              <span class="cmt"># LSTM returns cell state too</span>
+    return self.fc(h_n[-1])                         <span class="cmt"># final hidden state → 2 scores</span></code></pre>
+  <div class="note"><b>Interview quick-fire.</b> Why LSTM? — to learn <b>long-range dependencies</b> via controlled memory updates. The 3 gates? — <b>forget, input, output</b> (+ candidate &amp; the ⊙ update). Weights shared across time? — <b>yes</b>. Does it fully solve vanishing gradients? — <b>no</b>, only reduces them.</div>
+
+  <h2 id="s8"><span class="num">8.</span>The Attention Idea</h2>
+  <p>Even an LSTM reads <b>one word at a time</b> through a single memory. For a long, nested sentence — <i>"The battery of the speaker, which I purchased after reading many reviews, stopped working"</i> — we'd like each word to <b>directly</b> use information from other relevant words. That is <b>attention</b>:</p>
+  <div class="formula">Attention = a mechanism that assigns <b>amounts of importance</b> to information from different token positions when computing a representation.<span class="sub">A <b>parallel</b> model (all words at once); each word's vector is refined &amp; revised w.r.t. its position and context.</span></div>
+
+  <figure class="fig">
+    <svg viewBox="0 0 640 170" role="img" aria-label="The word irritation attends with different strengths to cream and skin in a sentence.">
+      <g text-anchor="middle" font-size="12" font-weight="800">
+        <rect x="30" y="70" width="70" height="30" class="box"/><text class="lbl" x="65" y="90">the</text>
+        <rect x="104" y="70" width="86" height="30" class="box" style="fill:color-mix(in srgb,#6B4FA0 45%,var(--paper-3));stroke:#6B4FA0;"/><text class="lbl" x="147" y="90" fill="#fff">cream</text>
+        <rect x="194" y="70" width="80" height="30" class="box"/><text class="lbl" x="234" y="90">caused</text>
+        <rect x="278" y="70" width="104" height="30" class="box" style="fill:color-mix(in srgb,#B0670C 35%,var(--paper-3));stroke:#B0670C;stroke-width:2.5;"/><text class="lbl" x="330" y="90">irritation</text>
+        <rect x="386" y="70" width="52" height="30" class="box"/><text class="lbl" x="412" y="90">on</text>
+        <rect x="442" y="70" width="60" height="30" class="box"/><text class="lbl" x="472" y="90">my</text>
+        <rect x="506" y="70" width="70" height="30" class="box" style="fill:color-mix(in srgb,#6B4FA0 38%,var(--paper-3));stroke:#6B4FA0;"/><text class="lbl" x="541" y="90" fill="#fff">skin</text>
+      </g>
+      <path class="purple" fill="none" stroke-width="2.4" d="M320,70 C 260,20 200,20 147,66"/><polygon points="147,66 150,56 156,64" class="f-purple"/>
+      <path class="purple" fill="none" stroke-width="2.4" d="M345,70 C 420,20 490,20 541,66"/><polygon points="541,66 532,63 538,55" class="f-purple"/>
+      <text class="f-purple lbl-s" x="235" y="30" text-anchor="middle">strong</text>
+      <text class="f-purple lbl-s" x="445" y="30" text-anchor="middle">strong</text>
+      <text class="lbl-f" x="320" y="140" text-anchor="middle">"irritation" attends to <tspan class="f-purple">cream</tspan> and <tspan class="f-purple">skin</tspan> to be understood</text>
+    </svg>
+    <figcaption><b>Fig 3.</b> Attention lets a word reach directly across the sentence. "irritation" draws most on "cream" and "skin"; "it" would resolve to "cream". <b>Attention helps a model decide how much info to use from different words.</b></figcaption>
+  </figure>
+
+  <div class="note"><b>Positional embedding.</b> Because attention sees all words at once, it has no built-in order. We <b>add</b> a positional embedding — sinusoidal (sine/cosine) waves — to each input embedding (e.g. 300-dim Word2Vec / fastText / GloVe) so the model knows <i>where</i> each word sits.</div>
+
+  <h2 id="s9"><span class="num">9.</span>Query, Key, Value</h2>
+  <table>
+    <thead><tr><th>Symbol</th><th>Role</th></tr></thead>
+    <tbody>
+      <tr><td><b>Q — Query</b></td><td>What information am I (this word) looking for?</td></tr>
+      <tr><td><b>K — Key</b></td><td>What can I compare against — which words "match" the query?</td></tr>
+      <tr><td><b>V — Value</b></td><td>What information do I actually use to answer the query?</td></tr>
+    </tbody>
+  </table>
+
+  <figure class="fig">
+    <svg viewBox="0 0 640 150" role="img" aria-label="Attention flow: query times keys gives scores, softmax gives weights, weights times values gives the output.">
+      <g text-anchor="middle" font-size="11" font-weight="700">
+        <rect x="20" y="56" width="90" height="40" rx="7" class="box"/><text class="lbl-s" x="65" y="72" fill="var(--ink-soft)">Q · Kᵀ</text><text class="lbl-f" x="65" y="88">compare</text>
+        <rect x="150" y="56" width="104" height="40" rx="7" class="box"/><text class="lbl-s" x="202" y="72" fill="var(--ink-soft)">÷ √d_k</text><text class="lbl-f" x="202" y="88">scale (√300)</text>
+        <rect x="294" y="56" width="104" height="40" rx="7" class="box" style="stroke:#B0670C;stroke-width:2;"/><text class="f-amber lbl-s" x="346" y="72">softmax</text><text class="lbl-f" x="346" y="88">→ weights</text>
+        <rect x="438" y="56" width="90" height="40" rx="7" class="box" style="stroke:#6B4FA0;stroke-width:2;"/><text class="f-purple lbl-s" x="483" y="72">· V</text><text class="lbl-f" x="483" y="88">combine</text>
+        <rect x="560" y="56" width="60" height="40" rx="7" class="box"/><text class="lbl-s" x="590" y="80" fill="var(--ink)">output</text>
+      </g>
+      <g fill="var(--ink-soft)">
+        <path class="flow" d="M110,76 H150"/><path class="flow" d="M254,76 H294"/><path class="flow" d="M398,76 H438"/><path class="flow" d="M528,76 H560"/>
+      </g>
+    </svg>
+    <figcaption><b>Fig 4.</b> Scaled dot-product attention. Score every word pair (Q·Kᵀ), scale by √d_k, softmax into weights, then combine the values (·V).</figcaption>
+  </figure>
+
+  <div class="formula">Attention(Q, K, V) = softmax( Q·Kᵀ / √d_k ) · V<span class="sub">Compare all words with the current word, assign weights, combine. It learns <b>how strongly to use other tokens to understand this token</b>.</span></div>
+
+  <h2 id="s10"><span class="num">10.</span>Summary</h2>
+  <div class="summary-box">
+    <h3>The whole idea, in one paragraph</h3>
+    <p>Plain RNNs suffer <b>vanishing gradients</b> (0.5²⁰ ≈ 0) and forget early words. The <b>LSTM</b> fixes this with a protected <b>cell state Cₜ</b> and three learned gates: the <b>forget</b> gate (fₜ = σ…) scales old memory, the <b>input</b> gate (iₜ = σ…) writes a tanh <b>candidate</b> C̃ₜ, giving Cₜ = fₜ⊙Cₜ₋₁ + iₜ⊙C̃ₜ, and the <b>output</b> gate exposes hₜ = oₜ⊙tanh(Cₜ) — all with time-shared weights, which <i>reduces</i> but doesn't eliminate vanishing gradients. In code it's a one-line swap (<code>nn.RNN</code> → <code>nn.LSTM</code>). But any recurrent model still reads word by word, so we introduce <b>attention</b>: each word attends <i>directly</i> to every relevant word, in parallel, via <b>Q, K, V</b> — Attention(Q,K,V) = softmax(QKᵀ/√d_k)·V — with positional embeddings to restore order. That mechanism is the heart of the <b>Transformer</b>, next.</p>
+  </div>
+  <div class="pill-row">
+    <span class="pill">Vanishing gradient</span>
+    <span class="pill">LSTM</span>
+    <span class="pill">Cell state</span>
+    <span class="pill">Forget / Input / Output gates</span>
+    <span class="pill">Cₜ = f⊙Cₜ₋₁ + i⊙C̃ₜ</span>
+    <span class="pill">Attention</span>
+    <span class="pill">Q, K, V</span>
+    <span class="pill">Positional embedding</span>
+    <span class="pill">→ Transformers</span>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Classwork Notes · LSTM &amp; Intro to Attention</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root{ --paper:#F6F0E1; --paper-2:#EDE3CC; --paper-3:#E4D8BC; --ink:#20283A; --ink-soft:#4E5670; --ink-faint:#7C7A63; --line: rgba(32,40,58,.16); --accent:#6B4FA0; --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  @media (prefers-color-scheme: dark){ :root{ --paper:#161A24; --paper-2:#1E2432; --paper-3:#272E40; --ink:#EFE9DA; --ink-soft:#B9BECC; --ink-faint:#8C8F7E; --line: rgba(239,233,218,.16); --accent:#B49AE0; } }
+  *{box-sizing:border-box;}
+  body{ margin:0; font-family:var(--font); background:var(--paper); color:var(--ink); -webkit-font-smoothing:antialiased; line-height:1.6; }
+  .wrap{max-width:840px; margin:0 auto; padding:clamp(24px,5vw,56px) clamp(18px,4vw,32px) 80px;}
+  .kicker{font-size:.76rem; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:var(--accent);}
+  h1{font-size:clamp(1.7rem,4vw,2.4rem); font-weight:900; letter-spacing:-0.01em; margin:8px 0 6px;}
+  .subtitle{color:var(--ink-soft); font-size:1rem; margin-bottom:8px;}
+  .pdf-link{display:inline-flex; align-items:center; gap:8px; margin:14px 10px 34px 0; font-size:.9rem; font-weight:700; color:var(--ink); background:var(--paper-2); border:1px solid var(--line); border-radius:999px; padding:9px 18px; text-decoration:none;}
+  .pdf-link:hover{border-color:var(--accent); color:var(--accent);}
+  h2{font-size:1.35rem; font-weight:900; margin:44px 0 14px; padding-top:16px; border-top:1px solid var(--line);}
+  h2:first-of-type{border-top:none; padding-top:0; margin-top:0;}
+  h3{font-size:1.05rem; font-weight:800; margin:22px 0 8px; color:var(--accent);}
+  p{margin:0 0 12px; color:var(--ink-soft);}
+  p b, li b{color:var(--ink);}
+  ul, ol{margin:0 0 14px; padding-left:22px; color:var(--ink-soft);}
+  li{margin-bottom:6px;}
+  .formula{background:var(--paper-2); border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:10px; padding:14px 18px; margin:14px 0; font-weight:700; color:var(--ink); font-size:1.02rem;}
+  .formula .sub{display:block; font-weight:500; font-size:.86rem; color:var(--ink-faint); margin-top:4px;}
+  table{width:100%; border-collapse:collapse; margin:14px 0 18px; font-size:.9rem;}
+  th, td{padding:8px 10px; text-align:left; border:1px solid var(--line);}
+  th{background:var(--paper-2); font-weight:800; font-size:.76rem; text-transform:uppercase; letter-spacing:.03em; color:var(--ink-soft);}
+  tr.hl td{background:color-mix(in srgb, var(--accent) 10%, transparent); font-weight:800;}
+  .note{background:var(--paper-2); border:1px solid var(--line); border-radius:10px; padding:12px 16px; font-size:.9rem; color:var(--ink-soft); margin:14px 0;}
+  .note b{color:var(--ink);}
+  .agenda{display:flex; flex-wrap:wrap; gap:10px; margin:14px 0 20px;}
+  .agenda span{background:var(--paper-2); border:1px solid var(--line); border-radius:999px; padding:8px 16px; font-size:.86rem; font-weight:700; color:var(--ink);}
+  code{background:var(--paper-2); border-radius:5px; padding:1px 6px; font-size:.92em; font-family:var(--mono);}
+  pre{background:#10141c; color:#dfe6f2; border-radius:12px; padding:16px 18px; overflow-x:auto; margin:14px 0 18px; font-size:.85rem; line-height:1.55; font-family:var(--mono);}
+  pre code{background:none; padding:0;}
+  pre .cmt{color:#7f8aa0;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">Day 43 · Classwork Notes · Generative AI</div>
+  <h1>LSTM &amp; Intro to Attention</h1>
+  <p class="subtitle">A plain RNN forgets early words over a long sentence — its gradients vanish. The LSTM fixes this with a protected memory (cell state) steered by learned gates. But it still reads one word at a time, so we introduce attention: let every word look directly at every other relevant word — the idea behind Transformers and LLMs.</p>
+  <a class="pdf-link" href="handwrittenNotes.pdf" target="_blank">📄 Handwritten notes (PDF)</a>
+  <a class="pdf-link" href="LanguageModelLSTM.ipynb" target="_blank">📓 Notebook: RNN → LSTM sentiment</a>
+  <a class="pdf-link" href="AttentionISAllyouNeedPaper.pdf" target="_blank">📄 Paper: Attention Is All You Need</a>
+
+  <h2>Agenda</h2>
+  <div class="agenda">
+    <span>RNN recap &amp; disadvantages</span>
+    <span>Vanishing gradient</span>
+    <span>LSTM: cell state &amp; gates</span>
+    <span>LSTM equations</span>
+    <span>RNN → LSTM in code</span>
+    <span>Intro to Attention (Q, K, V)</span>
+    <span>Next: Transformers</span>
+  </div>
+
+  <h2>Recap: RNN &amp; Its Disadvantages</h2>
+  <p>RNN applications: <b>time series</b>, <b>speech</b> — any ordered data. Forward pass: hₜ = tanh(Wₓ·xₜ + W_h·hₜ₋₁ + b). <b>Q: do Wₓ &amp; W_h change when we move from word 1 to word 2? No</b> — the weights are shared across time.</p>
+  <p><b>Two disadvantages:</b></p>
+  <ol>
+    <li><b>It remembers everything</b> — one hidden state, no way to selectively keep or drop.</li>
+    <li><b>Vanishing gradient descent</b> — in BPTT, gradient factors multiply through time and shrink.</li>
+  </ol>
+  <div class="formula">
+    0.5² = 0.25 &nbsp;·&nbsp; 0.5¹⁰ = 0.000977 ≈ 0.001 &nbsp;·&nbsp; 0.5²⁰ = 0.00000095
+    <span class="sub">If gradient factors repeatedly shrink, the learning signal reaching earlier timesteps becomes very small → the <b>vanishing-gradient problem</b>.</span>
+  </div>
+
+  <h2>Part I: LSTM — Long Short-Term Memory</h2>
+  <p>An LSTM is a <b>special type of RNN</b> with two new ingredients: a <b>cell state</b> and <b>learned gates</b>. It carries <b>two</b> things forward:</p>
+  <ul>
+    <li><b>hₜ</b> — the hidden state: information exposed at the current timestep (same as RNN).</li>
+    <li><b>Cₜ</b> — the <b>cell state</b>: a <b>dedicated pathway for carrying memory</b> across long distances. (A plain RNN has only hₜ.)</li>
+  </ul>
+
+  <h3>The three gates</h3>
+  <table>
+    <thead><tr><th>Gate</th><th>Role</th><th>Equation</th></tr></thead>
+    <tbody>
+      <tr><td><b>Forget</b></td><td>How much of the <b>old</b> memory to keep</td><td>fₜ = σ(W_f·[hₜ₋₁, xₜ] + b_f)</td></tr>
+      <tr><td><b>Input</b></td><td>How much of the <b>new</b> memory to add</td><td>iₜ = σ(W_i·[hₜ₋₁, xₜ] + b_i)</td></tr>
+      <tr><td><b>Output</b></td><td>How much info to <b>expose</b></td><td>oₜ = σ(W_o·[hₜ₋₁, xₜ] + b_o)</td></tr>
+    </tbody>
+  </table>
+  <p><b>1 · Forget gate — how much old memory to keep.</b> Example: "I lived in Chennai. Later I moved to Bangalore." The gate decides whether to retain more or, say, retain 20%. Numerically, if C<sub>previous</sub> = 0.6 and fₜ = 0.8 → kept = 0.6 × 0.8 = <b>0.48</b>.</p>
+  <p><b>2 · Input gate — how much new memory to add.</b> Controls how much of the newly calculated information is actually useful for the memory. Paired with a <b>candidate memory</b>:</p>
+  <div class="formula">
+    C̃ₜ = tanh(W_c·[hₜ₋₁, xₜ] + b_c)
+    <span class="sub">Two questions: (1) What new information could be useful? (2) How much of it should be written to memory?</span>
+  </div>
+  <p><b>Cell-state update</b> — forget the old, add the new:</p>
+  <div class="formula">Cₜ = fₜ ⊙ Cₜ₋₁ + iₜ ⊙ C̃ₜ<span class="sub">⊙ is element-wise multiply.</span></div>
+  <p><b>3 · Output gate — what information to expose.</b> The hidden state is the exposed, filtered view of the memory:</p>
+  <div class="formula">
+    hₜ = oₜ ⊙ tanh(Cₜ)
+    <span class="sub"><b>Sigmoid (σ)</b> → <i>how much</i> to let through (0 → 1). <b>tanh</b> → <i>what sign / content</i> of context (−1 → +1).</span>
+  </div>
+
+  <h2>Part II: RNN → LSTM in Code</h2>
+  <p>In PyTorch, upgrading the sentiment classifier is almost a one-line swap — <code>nn.RNN</code> → <code>nn.LSTM</code>. The LSTM returns the cell state too, as <code>(h_n, c_n)</code>.</p>
+  <pre><code>class SentimentLSTM(nn.Module):
+  def __init__(self, vocab_size):
+    self.embedding = nn.Embedding(vocab_size, 8)
+    self.lstm = nn.LSTM(8, 16, batch_first=True)    <span class="cmt"># was nn.RNN(8,16)</span>
+    self.fc   = nn.Linear(16, 2)
+  def forward(self, x):
+    x = self.embedding(x)
+    output, (h_n, c_n) = self.lstm(x)               <span class="cmt"># hidden AND cell state</span>
+    return self.fc(h_n[-1])                          <span class="cmt"># final hidden state → 2 scores</span></code></pre>
+  <p>Same training loop (CrossEntropy + Adam, 200 epochs) as the RNN classifier from Class 42 — only the recurrent cell changed.</p>
+
+  <h2>Interview Questions</h2>
+  <ol>
+    <li><b>Why was LSTM introduced?</b> To help RNNs learn <b>long-range dependencies</b> more efficiently through <b>controlled memory updates</b>.</li>
+    <li><b>What are the 3 important gates?</b> Forget gate, Input gate, Output gate — plus the candidate memory C̃ and the (⊙) update step.</li>
+    <li><b>Are the LSTM gate weights shared across time steps?</b> <b>Yes</b> — like an RNN, the same gate weights are reused at every timestep.</li>
+    <li><b>Does LSTM completely solve vanishing gradient descent?</b> <b>No</b> — it greatly reduces it, but very long sequences still struggle.</li>
+  </ol>
+
+  <h2>Part III: Intro to Attention</h2>
+  <p>Even an LSTM reads text <b>one word at a time</b>, passing everything through a single memory. Consider: <i>"The battery of the speaker, which I purchased after reading many reviews &amp; several recommendations, stopped working."</i></p>
+  <div class="formula">Q: Can each word directly use information from other (relevant) words?<span class="sub">Not step-by-step through a bottleneck — directly.</span></div>
+  <h3>Attention</h3>
+  <p><b>A mechanism that allows a model to assign amounts of importance to information from different token positions when computing a representation.</b> It is a <b>parallel</b> processing model — all words at once. A word's importance is judged w.r.t. its <b>position and context</b>, and each word vector's values are <b>refined &amp; revised</b> by a query.</p>
+  <div class="note"><b>ATTENTION HELPS A MODEL DECIDE HOW MUCH INFO TO USE FROM DIFFERENT WORDS.</b> Example: "The speaker sounds excellent, but its battery stopped working!!!" — Q1: what's the complaint? <i>Battery.</i> Q2: what happened to the battery? <i>Stopped working.</i> The words attend to each other to answer.</div>
+  <p>Mechanic: <b>compare</b> all words with the current word → <b>assign weights</b> → <b>combine</b> all weighted values. Example: "The packing was <u>beautiful</u> &amp; smelled <u>nice</u>, but it caused <u>irritation</u> on my skin" — "irritation" leans on "cream/skin", "it" resolves to "cream".</p>
+
+  <h3>Positional embedding</h3>
+  <p>Because attention sees all words at once, it has <b>no inherent order</b>. We <b>add a positional embedding</b> (sinusoidal — sine/cosine waves) to each input embedding (e.g. 300-dim, from Word2Vec / fastText / GloVe) so position is encoded: <code>input = word embedding + positional embedding</code>.</p>
+
+  <h3>Query, Key, Value (Q, K, V)</h3>
+  <table>
+    <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td><b>Q — Query</b></td><td>What information am I looking for?</td></tr>
+      <tr><td><b>K — Key</b></td><td>What can I compare against? (which records match my request)</td></tr>
+      <tr><td><b>V — Value</b></td><td>What information do I actually use to answer this query?</td></tr>
+    </tbody>
+  </table>
+  <div class="formula">
+    Attention(Q, K, V) = softmax( Q·Kᵀ / √d_k ) · V
+    <span class="sub">Q·Kᵀ scores every word pair (compare); ÷√d_k (e.g. √300) stabilises the scores; softmax turns them into weights; ·V combines the values. This is "attention learns how strongly to use other tokens to understand this token."</span>
+  </div>
+
+  <div class="note"><b>Image-description preview (encoder → decoder):</b> an image → <b>CNN</b> (encode spatial features, pooling → feature maps) → feed into an <b>RNN/LSTM</b> decoder (starting from &lt;START&gt;) to generate text one word at a time. A pre-trained model is fine-tuned for the task. Transformers generalise this encoder–decoder idea with attention.</div>
+
+  <div class="note"><b>Code walkthrough:</b> see the <a href="lstm-attention-code-explanation.html">line-by-line explanation of the RNN→LSTM notebook</a>. Want diagrams and the full reference? See <a href="lstm-attention-textbook-notes.html">LSTM &amp; Attention — Reference Notes</a>.</div>
+  <div class="note"><b>Next:</b> Transformers theory — self-attention, multi-head attention, positional embeddings — the architecture behind every modern LLM (<i>Attention Is All You Need</i>).</div>
+</div>
+</body>
+</html>
