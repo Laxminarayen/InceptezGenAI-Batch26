@@ -1,16 +1,31 @@
 [
   {
+    "id": "mxbcjuspmno7cj",
+    "author": "Laxminarayen",
+    "authorAvatar": "https://avatars.githubusercontent.com/u/42375609?v=4",
+    "title": "Project Sentiment",
+    "body": "1. Did we understand LSTM?\n2. Can you change RNNs in [Skincare](https://laxminarayen.github.io/InceptezGenAI-Batch26/42.%20Language%20Modelling%20RNN/Skincare_Reviews_Full_75K_RNN_Sentiment_T4.ipynb) application with LSTM",
+    "classTag": "",
+    "topics": [],
+    "createdAt": "2026-12-06T04:33:56.905Z",
+    "likes": [],
+    "comments": [],
+    "date": "2026-12-06",
+    "editedAt": "2026-12-06T04:34:41.430Z"
+  },
+  {
     "id": "mx9y8kgnd33on9",
     "author": "Laxminarayen",
     "authorAvatar": "https://avatars.githubusercontent.com/u/42375609?v=4",
     "title": "RNN - Tiny Language Model",
-    "body": "1. Did we understand Sentiment Classification with RNN Today? Word Vectors -> Classification\n2. Did we try running this in Colab as well?",
+    "body": "1. Did we understand Sentiment Classification with RNN Today? Word Vectors -> Classification\n2. Did we try running this in Colab as well?\n3. Did we also understand Sentiment analysis skincare",
     "classTag": "",
     "topics": [],
     "createdAt": "2026-12-05T05:05:29.495Z",
     "likes": [],
     "comments": [],
-    "date": "2026-12-05"
+    "date": "2026-12-05",
+    "editedAt": "2026-12-06T04:25:48.708Z"
   },
   {
     "id": "mwwdeldf3fcrny",
