@@ -253,6 +253,17 @@
   </div>
   <div class="note"><b>Full block</b> = Multi-Head Self-Attention → Add&amp;Norm → FFN → Add&amp;Norm. The encoder stacks N = 6 of these; d<sub>model</sub> = 512 throughout so residuals line up.</div>
 
+  <h3>How it learns — backprop &amp; weight updates</h3>
+  <p>Everything in the block is differentiable (matrix multiplies + softmax + ReLU + LayerNorm), so it trains by ordinary backpropagation. One training step:</p>
+  <ol>
+    <li><b>Forward pass</b> — tokens flow up to a prediction ŷ.</li>
+    <li><b>Loss</b> — L = CrossEntropy(ŷ, y), a single number.</li>
+    <li><b>Backward pass</b> — gradients flow from the loss <b>top → bottom</b>, in reverse layer order: output head → Add&amp;Norm 2 → FFN (W₂, W₁) → Add&amp;Norm 1 → <b>W_O → W_V → W_K → W_Q</b> → token embeddings. The <b>residual</b> connections let the gradient also take a direct skip path, which is why deep stacks train stably.</li>
+    <li><b>Update</b> — every learnable matrix is nudged opposite its gradient: <b>w ← w − η·∂L/∂w</b> (Adam scales the step per-parameter).</li>
+  </ol>
+  <div class="formula">Weights updated: W<sub>Q</sub>, W<sub>K</sub>, W<sub>V</sub>, W<sub>O</sub>, FFN (W₁,b₁,W₂,b₂), LayerNorm (γ,β), token embeddings, output head.<span class="sub">Fixed (no gradient): sinusoidal positional encoding. Each matrix is <b>shared across all token positions</b>, so its gradient is summed over positions — just like a CNN filter's gradient is summed over space.</span></div>
+  <div class="note"><b>Interactive:</b> step through the backward pass and see which weights update, in order, in the <a href="transformers-slides.html">slide deck</a>.</div>
+
   <h2 id="s8"><span class="num">8.</span>Positional Encoding</h2>
   <p>Attention is <b>permutation-invariant</b> — shuffle the tokens and the output just shuffles too. To inject order, we <b>add</b> a positional encoding to each embedding, using sine/cosine waves of different frequencies:</p>
   <div class="formula" style="font-size:.95rem;">

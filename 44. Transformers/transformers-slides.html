@@ -454,6 +454,27 @@
       </div>
     </section>
 
+    <!-- BACKPROP / WEIGHT UPDATE -->
+    <section class="slide" data-section="eval" id="sBP">
+      <div class="slide-inner stack">
+        <div class="eyebrow">Interactive · How a Transformer Learns — Backprop &amp; Weight Updates</div>
+        <h1>After the loss: gradients flow <span class="glow">backward</span>, weights update</h1>
+        <div class="split" style="gap:clamp(16px,3vw,32px); align-items:stretch;">
+          <div class="visual-box" style="flex:1;">
+            <div class="pipe" id="bp"></div>
+          </div>
+          <div class="stack" style="justify-content:center;">
+            <div class="console" style="gap:8px;">
+              <button class="ctrl-btn" id="bpStep">Next step ▸</button>
+              <button class="ctrl-btn ghost" id="bpReset">↺ Reset</button>
+            </div>
+            <div class="formula-box" style="font-size:.95rem;">w ← w − η · ∂L/∂w<span class="sub">Every learnable matrix is nudged opposite its gradient (η = learning rate). Adam scales the step per-parameter.</span></div>
+            <div class="banner info" id="bpReadout" style="min-height:96px;">Press <b>Next step</b>: run the forward pass, compute the loss, then watch gradients flow back through each block and update its weights.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- INTERVIEW NOTES -->
     <section class="slide" data-section="eval" id="sE5">
       <div class="slide-inner stack">
@@ -657,6 +678,70 @@ function renderCA(){
 }
 $$('#caSeg button').forEach(b=>b.addEventListener('click',()=>{ caQ=+b.dataset.q; $$('#caSeg button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); renderCA(); }));
 onEnter['sX2']=renderCA;
+
+/* ================= Backprop & weight-update simulator ================= */
+// top (output) to bottom (input); gradients arrive top -> bottom
+const BP=[
+ {name:"Loss = CrossEntropy(ŷ, y)", role:"scalar error", weight:false,
+   msg:'<b>Step 2 · Compute the loss.</b> Compare the prediction ŷ with the true token y → one number L. Backprop starts from ∂L/∂ŷ.'},
+ {name:"Output head  W_head", role:"logits = h·W_head", weight:true,
+   msg:'<b>Output head updates.</b> ∂L/∂W_head from the prediction error. This is the first weight matrix adjusted.'},
+ {name:"Add & Norm 2  (γ₂, β₂)", role:"LayerNorm scale/shift", weight:true,
+   msg:'<b>Add & Norm 2.</b> Gradient passes through the residual (+) straight down AND through LayerNorm; its γ₂, β₂ update.'},
+ {name:"FFN  W₂, b₂", role:"second dense layer", weight:true,
+   msg:'<b>FFN second layer.</b> ∂L/∂W₂, ∂L/∂b₂ computed. The feed-forward weights start adjusting.'},
+ {name:"FFN  W₁, b₁", role:"first dense layer (ReLU)", weight:true,
+   msg:'<b>FFN first layer.</b> ∂L/∂W₁, ∂L/∂b₁. Gradient continues down toward the attention block.'},
+ {name:"Add & Norm 1  (γ₁, β₁)", role:"LayerNorm scale/shift", weight:true,
+   msg:'<b>Add & Norm 1.</b> Residual sends the gradient both forward-path and skip-path; γ₁, β₁ update.'},
+ {name:"W_O  (output projection)", role:"combines the heads", weight:true,
+   msg:'<b>Attention output projection W_O updates.</b> Now the gradient enters the attention itself.'},
+ {name:"W_V", role:"Value projection", weight:true,
+   msg:'<b>W_V updates.</b> ∂L/∂W_V — how the Value vectors should change. (Separate matrix, shared over all positions.)'},
+ {name:"W_K", role:"Key projection", weight:true,
+   msg:'<b>W_K updates.</b> ∂L/∂W_K — how matching (Keys) should change.'},
+ {name:"W_Q", role:"Query projection", weight:true,
+   msg:'<b>W_Q updates.</b> ∂L/∂W_Q — how the Queries should change. W_Q, W_K, W_V are three separate matrices, all adjusted.'},
+ {name:"Token Embedding", role:"ID → vector", weight:true,
+   msg:'<b>Embeddings update.</b> The gradient reaches the bottom: the word vectors themselves are tuned. (Sinusoidal positional encoding is fixed — no gradient.)'}
+];
+let bpStage=-1; // -1 nothing, 0 forward, 1..=loss then comps, last=optimizer step
+const BP_LAST=BP.length+2; // 0 forward, 1 loss-row active == index handling below
+function renderBP(){
+  const box=$('#bp'); if(!box) return; box.innerHTML='';
+  // header: forward done indicator
+  const fwd=document.createElement('div'); fwd.className='pipe-block'+(bpStage>=0?' on':'');
+  fwd.style.borderStyle='dashed';
+  fwd.innerHTML='<span class="pnum">▲</span><div><div class="pname">Forward pass → prediction ŷ</div><div class="psub">tokens → … → logits</div></div>'+(bpStage>=0?'<span style="margin-left:auto;color:var(--good);font-weight:800;">done</span>':'');
+  box.appendChild(fwd);
+  // components; gradient index reached = bpStage-1 (bpStage 1 => BP[0]=loss)
+  const reached = bpStage-1; // how many BP entries have been hit
+  const applied = bpStage>=BP_LAST;
+  BP.forEach((c,i)=>{
+    const el=document.createElement('div');
+    const active = i===reached && !applied;
+    const hit = i<=reached;
+    el.className='pipe-block'+(active?' on':'');
+    el.style.opacity = hit? '1' : '.45';
+    let badge='';
+    if(c.weight){
+      if(applied || (hit && i<reached)) badge='<span style="margin-left:auto;color:var(--good);font-weight:800;font-size:.8rem;">✓ updated '+(applied?'Δw':'∇')+'</span>';
+      else if(active) badge='<span style="margin-left:auto;color:var(--bad);font-weight:800;font-size:.8rem;">∂L/∂w ◀</span>';
+    } else if(hit){ badge='<span style="margin-left:auto;color:var(--bad);font-weight:800;font-size:.8rem;">start ◀</span>'; }
+    el.innerHTML='<span class="pnum" style="'+(c.weight?'':'background:'+(hit?'var(--bad)':'var(--paper-3)')+';color:#fff;')+'">'+(c.weight?'w':'L')+'</span><div><div class="pname">'+c.name+'</div><div class="psub">'+c.role+'</div></div>'+badge;
+    box.appendChild(el);
+  });
+  const r=$('#bpReadout');
+  if(bpStage<0) r.innerHTML='Press <b>Next step</b>: run the forward pass, compute the loss, then watch gradients flow back through each block and update its weights.';
+  else if(bpStage===0) r.innerHTML='<b>Step 1 · Forward pass.</b> Tokens flow up through the block to a prediction ŷ. No weights change yet.';
+  else if(applied) r.innerHTML='<b>Optimizer step — all weights updated at once.</b> w ← w − η·∂L/∂w for every matrix (W_Q, W_K, W_V, W_O, FFN, LayerNorm, embeddings). With Adam, each step is scaled per-parameter. Repeat for the next batch.';
+  else r.innerHTML=BP[reached].msg;
+  $('#bpStep').disabled = bpStage>=BP_LAST;
+  $('#bpStep').textContent = (bpStage===BP_LAST-1)?'Apply optimizer ▸':'Next step ▸';
+}
+$('#bpStep').addEventListener('click',()=>{ if(bpStage<BP_LAST){bpStage++; renderBP();} });
+$('#bpReset').addEventListener('click',()=>{ bpStage=-1; renderBP(); });
+onEnter['sBP']=renderBP;
 
 buildDots();
 $('#totalNum').textContent=slideEls.length;
