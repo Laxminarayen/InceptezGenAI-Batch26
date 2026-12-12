@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Transformers — Reference Notes</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root{ --paper:#F6F0E1; --paper-2:#EDE3CC; --paper-3:#E4D8BC; --ink:#20283A; --ink-soft:#4E5670; --ink-faint:#7C7A63; --line: rgba(32,40,58,.16); --accent:#6B4FA0; --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif; --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace; }
+  @media (prefers-color-scheme: dark){ :root{ --paper:#161A24; --paper-2:#1E2432; --paper-3:#272E40; --ink:#EFE9DA; --ink-soft:#B9BECC; --ink-faint:#8C8F7E; --line: rgba(239,233,218,.16); --accent:#B49AE0; } }
+  *{box-sizing:border-box;}
+  body{ margin:0; font-family:var(--font); background:var(--paper); color:var(--ink); -webkit-font-smoothing:antialiased; line-height:1.65; }
+  .wrap{max-width:860px; margin:0 auto; padding:clamp(24px,5vw,56px) clamp(18px,4vw,32px) 90px;}
+  .kicker{font-size:.76rem; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:var(--accent);}
+  h1{font-size:clamp(1.8rem,4vw,2.5rem); font-weight:900; letter-spacing:-0.01em; margin:8px 0 10px;}
+  .abstract{color:var(--ink-soft); font-size:1.02rem; margin-bottom:10px; max-width:700px;}
+  .related-links{display:flex; flex-wrap:wrap; gap:10px; margin:16px 0 36px;}
+  .related-links a{display:inline-flex; align-items:center; gap:8px; font-size:.88rem; font-weight:700; color:var(--ink); background:var(--paper-2); border:1px solid var(--line); border-radius:999px; padding:9px 18px; text-decoration:none;}
+  .related-links a:hover{border-color:var(--accent); color:var(--accent);}
+  .toc{background:var(--paper-2); border:1px solid var(--line); border-radius:14px; padding:18px 22px; margin-bottom:36px;}
+  .toc-title{font-size:.78rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-faint); margin-bottom:10px;}
+  .toc ol{margin:0; padding-left:20px; columns:2; column-gap:28px;}
+  .toc li{margin-bottom:6px; break-inside:avoid;}
+  .toc a{color:var(--ink-soft); text-decoration:none; font-size:.92rem;}
+  .toc a:hover{color:var(--accent);}
+  @media (max-width:640px){ .toc ol{columns:1;} }
+  h2{font-size:1.4rem; font-weight:900; margin:48px 0 14px; padding-top:18px; border-top:1px solid var(--line); scroll-margin-top:20px;}
+  h2:first-of-type{border-top:none; padding-top:0; margin-top:0;}
+  h2 .num{color:var(--accent); font-variant-numeric:tabular-nums; margin-right:8px;}
+  h3{font-size:1.06rem; font-weight:800; margin:24px 0 8px; color:var(--accent);}
+  p{margin:0 0 12px; color:var(--ink-soft);}
+  p b, li b{color:var(--ink);}
+  ul, ol{margin:0 0 14px; padding-left:22px; color:var(--ink-soft);}
+  li{margin-bottom:6px;}
+  .formula{background:var(--paper-2); border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:10px; padding:14px 18px; margin:14px 0; font-weight:700; color:var(--ink); font-size:1.02rem;}
+  .formula .sub{display:block; font-weight:500; font-size:.86rem; color:var(--ink-faint); margin-top:4px;}
+  table{width:100%; border-collapse:collapse; margin:14px 0 18px; font-size:.9rem;}
+  th, td{padding:9px 12px; text-align:left; border:1px solid var(--line); vertical-align:top;}
+  thead th{background:var(--paper-2); font-weight:800; font-size:.76rem; text-transform:uppercase; letter-spacing:.03em; color:var(--ink-soft);}
+  .note{background:var(--paper-2); border:1px solid var(--line); border-radius:10px; padding:12px 16px; font-size:.9rem; color:var(--ink-soft); margin:14px 0;}
+  .note b{color:var(--ink);}
+  .note.warn{border-left:4px solid var(--accent);}
+  code{background:var(--paper-2); border-radius:5px; padding:1px 6px; font-size:.9em; font-family:var(--mono);}
+  pre{background:#10141c; color:#dfe6f2; border:1px solid var(--line); border-radius:12px; padding:16px 18px; overflow-x:auto; margin:14px 0 18px; font-size:.86rem; line-height:1.55; font-family:var(--mono);}
+  pre code{background:none; padding:0; font-size:1em; color:inherit;}
+  pre .cmt{color:#7f8aa0;}
+  .pill-row{display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 20px;}
+  .pill{background:var(--paper-2); border:1px solid var(--line); border-radius:999px; padding:6px 14px; font-size:.82rem; font-weight:700; color:var(--ink);}
+  .summary-box{background:var(--paper-2); border:1px solid var(--line); border-radius:14px; padding:18px 22px; margin:16px 0;}
+  .summary-box h3{margin-top:0;}
+  .qa{background:var(--paper-2); border:1px solid var(--line); border-radius:12px; padding:12px 16px; margin:10px 0;}
+  .qa .q{font-weight:800; color:var(--ink); margin-bottom:3px;}
+  .qa .a{color:var(--ink-soft); font-size:.92rem;}
+  .fig{margin:20px 0 22px; background:var(--paper-2); border:1px solid var(--line); border-radius:14px; padding:18px 18px 10px;}
+  .fig svg{display:block; width:100%; height:auto;}
+  .fig figcaption{font-size:.82rem; color:var(--ink-faint); margin-top:12px; text-align:center; line-height:1.5;}
+  .fig text{font-family:var(--font);}
+  .fig .lbl{font-size:13px; font-weight:800; fill:var(--ink);}
+  .fig .lbl-s{font-size:12px; font-weight:600; fill:var(--ink-soft);}
+  .fig .lbl-f{font-size:11px; font-weight:600; fill:var(--ink-faint);}
+  .fig .teal{stroke:#3B6E63;} .fig .amber{stroke:#B0670C;} .fig .blue{stroke:#1E6FA8;} .fig .purple{stroke:#6B4FA0;}
+  .fig .f-teal{fill:#3B6E63;} .fig .f-amber{fill:#B0670C;} .fig .f-blue{fill:#1E6FA8;} .fig .f-purple{fill:#6B4FA0;}
+  @media (prefers-color-scheme: dark){
+    .fig .teal{stroke:#6FB3A3;} .fig .amber{stroke:#E0A24C;} .fig .blue{stroke:#5CA6DE;} .fig .purple{stroke:#B49AE0;}
+    .fig .f-teal{fill:#6FB3A3;} .fig .f-amber{fill:#E0A24C;} .fig .f-blue{fill:#5CA6DE;} .fig .f-purple{fill:#B49AE0;}
+  }
+  .fig .box{fill:var(--paper-3); stroke:var(--line); stroke-width:1.4;}
+  .fig .flow{stroke:var(--ink-soft); stroke-width:1.6; fill:none;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">Reference Notes · Generative AI</div>
+  <h1>Transformers — the Architecture Behind LLMs</h1>
+  <p class="abstract">A deep, block-by-block reference for the Transformer: why it replaced recurrence, the Query/Key/Value mechanism, scaled dot-product and multi-head attention, the full encoder block (Add&amp;Norm, FFN, positional encoding), and how BERT/GPT derive from it — with diagrams, a worked example, and interview Q&amp;A.</p>
+
+  <div class="related-links">
+    <a href="classwork-notes.html">📝 Classwork Notes (Day 44 write-up)</a>
+    <a href="transformers-slides.html">🖥️ Interactive deck (attention + data-flow sims)</a>
+    <a href="Transformers.pdf">📄 Paper: Attention Is All You Need</a>
+    <a href="../43.%20LSTM%20-%20Intro%20to%20Attention/lstm-attention-textbook-notes.html">📚 LSTM &amp; Attention intro (Class 43)</a>
+  </div>
+
+  <div class="toc">
+    <div class="toc-title">Contents</div>
+    <ol>
+      <li><a href="#s1">Why Transformers</a></li>
+      <li><a href="#s2">The Data Flow (overview)</a></li>
+      <li><a href="#s3">Q, K, V</a></li>
+      <li><a href="#s4">Scaled Dot-Product Attention</a></li>
+      <li><a href="#s5">Worked Example (VPN)</a></li>
+      <li><a href="#s6">Multi-Head Attention</a></li>
+      <li><a href="#s7">The Transformer Block</a></li>
+      <li><a href="#s8">Positional Encoding</a></li>
+      <li><a href="#s9">Encoder, Decoder, BERT &amp; GPT</a></li>
+      <li><a href="#s10">Interview Q&amp;A + Summary</a></li>
+    </ol>
+  </div>
+
+  <h2 id="s1"><span class="num">1.</span>Why Transformers?</h2>
+  <p>RNNs/LSTMs process a sequence <b>one step at a time</b>: this prevents parallelization and makes distant tokens far apart in computation. The Transformer <b>dispenses with recurrence and convolution entirely</b> and relies solely on <b>attention</b>, giving two big wins:</p>
+  <table>
+    <thead><tr><th>Property</th><th>Transformer vs RNN/LSTM</th></tr></thead>
+    <tbody>
+      <tr><td><b>Parallelism</b></td><td>All tokens at once (RNN is sequential) → far faster training.</td></tr>
+      <tr><td><b>Path length</b></td><td>O(1) between any two tokens (RNN is O(n)) → better long-range links.</td></tr>
+      <tr><td><b>Quality</b></td><td>State of the art on translation (higher BLEU at a fraction of the cost).</td></tr>
+      <tr><td><b>Cost</b></td><td>Self-attention is O(n²·d) — quadratic in sequence length (the trade-off).</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="s2"><span class="num">2.</span>The Data Flow (overview)</h2>
+  <p>A single encoder block, end to end — this is the map for the rest of the chapter:</p>
+  <figure class="fig">
+    <svg viewBox="0 0 640 220" role="img" aria-label="Data flow: tokens to embeddings plus positional encoding, to QKV projection, multi-head attention, add and norm, feed-forward, add and norm, output.">
+      <g text-anchor="middle" font-size="11" font-weight="700">
+        <rect x="20" y="92" width="78" height="40" rx="7" class="box"/><text class="lbl-s" x="59" y="108" fill="var(--ink-soft)">tokens</text><text class="lbl-f" x="59" y="123">IDs</text>
+        <rect x="112" y="86" width="98" height="52" rx="7" class="box" style="stroke:#3B6E63;stroke-width:2;"/><text class="f-teal lbl-s" x="161" y="104">Embedding</text><text class="lbl-f" x="161" y="120">+ Positional</text>
+        <rect x="224" y="86" width="86" height="52" rx="7" class="box" style="stroke:#B0670C;stroke-width:2;"/><text class="f-amber lbl-s" x="267" y="104">Q, K, V</text><text class="lbl-f" x="267" y="120">= X·W</text>
+        <rect x="324" y="86" width="110" height="52" rx="7" class="box" style="stroke:#1E6FA8;stroke-width:2;"/><text class="f-blue lbl-s" x="379" y="104">Multi-Head</text><text class="lbl-f" x="379" y="120">Self-Attention</text>
+        <rect x="448" y="92" width="74" height="40" rx="7" class="box"/><text class="lbl-s" x="485" y="108" fill="var(--ink-soft)">Add&amp;Norm</text>
+        <rect x="536" y="86" width="86" height="52" rx="7" class="box" style="stroke:#6B4FA0;stroke-width:2;"/><text class="f-purple lbl-s" x="579" y="104">FFN</text><text class="lbl-f" x="579" y="120">+Add&amp;Norm</text>
+      </g>
+      <g fill="var(--ink-soft)">
+        <path class="flow" d="M98,112 H112"/><path class="flow" d="M210,112 H224"/><path class="flow" d="M310,112 H324"/><path class="flow" d="M434,112 H448"/><path class="flow" d="M522,112 H536"/>
+      </g>
+      <path class="purple" fill="none" stroke-width="1.6" stroke-dasharray="4 4" d="M579,138 C 579,180 340,180 161,138"/>
+      <text class="f-purple lbl-f" x="360" y="178" text-anchor="middle">output feeds the next identical block (× N = 6)</text>
+      <text class="lbl-f" x="320" y="30" text-anchor="middle" style="font-size:12px;">one Transformer encoder block</text>
+    </svg>
+    <figcaption><b>Fig 1.</b> The encoder block. Each stage is explained below; the whole block repeats N = 6 times, each producing richer context-aware vectors.</figcaption>
+  </figure>
+
+  <h2 id="s3"><span class="num">3.</span>Query, Key, Value</h2>
+  <table>
+    <thead><tr><th>Symbol</th><th>Plain-English role</th></tr></thead>
+    <tbody>
+      <tr><td><b>Q — Query</b></td><td>What information am I looking for?</td></tr>
+      <tr><td><b>K — Key</b></td><td>How can information be matched? (the searchable description)</td></tr>
+      <tr><td><b>V — Value</b></td><td>What information should be combined? (the content itself)</td></tr>
+    </tbody>
+  </table>
+  <p>Q, K and V are three <b>learned linear projections</b> of the input X — the exact same "Input × Weights" idea as an MLP, so W<sub>Q</sub>, W<sub>K</sub>, W<sub>V</sub> train by backprop:</p>
+  <div class="formula">Q = X·W<sub>Q</sub>, &nbsp; K = X·W<sub>K</sub>, &nbsp; V = X·W<sub>V</sub></div>
+
+  <figure class="fig">
+    <svg viewBox="0 0 640 150" role="img" aria-label="Input X is projected by three weight matrices into Query, Key and Value.">
+      <g text-anchor="middle" font-size="12" font-weight="800">
+        <rect x="40" y="56" width="70" height="40" class="box"/><text class="lbl" x="75" y="80">X</text>
+        <rect x="270" y="20" width="110" height="34" class="box" style="stroke:#B0670C;stroke-width:2;"/><text class="f-amber" x="325" y="42">Q = X·W_Q</text>
+        <rect x="270" y="58" width="110" height="34" class="box" style="stroke:#1E6FA8;stroke-width:2;"/><text class="f-blue" x="325" y="80">K = X·W_K</text>
+        <rect x="270" y="96" width="110" height="34" class="box" style="stroke:#3B6E63;stroke-width:2;"/><text class="f-teal" x="325" y="118">V = X·W_V</text>
+      </g>
+      <g fill="var(--ink-soft)">
+        <path class="flow" d="M110,72 C 200,72 190,37 270,37" style="stroke:#B0670C;"/>
+        <path class="flow" d="M110,76 H270" style="stroke:#1E6FA8;"/>
+        <path class="flow" d="M110,80 C 200,80 190,113 270,113" style="stroke:#3B6E63;"/>
+      </g>
+      <text class="lbl-s" x="190" y="24" fill="var(--ink-soft)" text-anchor="middle">3 learned projections</text>
+    </svg>
+    <figcaption><b>Fig 2.</b> Every token's embedding X is projected three ways. The <i>same</i> token acts as a Query (what it wants), a Key (how it can be found) and a Value (what it offers).</figcaption>
+  </figure>
+
+  <h2 id="s4"><span class="num">4.</span>Scaled Dot-Product Attention</h2>
+  <div class="formula">Attention(Q, K, V) = softmax( Q·Kᵀ / √d<sub>k</sub> ) · V</div>
+  <p>The two boxed steps from the lecture: <b>Q and K → Scores → Weights</b>, then <b>Weights and V → Contextual Output</b>. In full:</p>
+  <ol>
+    <li><b>Scores</b> = Q·Kᵀ — dot-product every query with every key (bigger = more related).</li>
+    <li><b>Scale</b> ÷ √d<sub>k</sub> — stop the softmax from saturating (see below).</li>
+    <li><b>Softmax</b> — scores → attention weights α, each ≥ 0 and Σα = 1.</li>
+    <li><b>Output</b> = Σ α<sub>i</sub>·v<sub>i</sub> — weighted sum of the Value vectors.</li>
+  </ol>
+
+  <figure class="fig">
+    <svg viewBox="0 0 640 130" role="img" aria-label="Attention pipeline: Q times K transpose gives scores, divide by root d_k, softmax to weights, times V to output.">
+      <g text-anchor="middle" font-size="11" font-weight="700">
+        <rect x="16" y="46" width="96" height="40" rx="7" class="box"/><text class="lbl-s" x="64" y="62" fill="var(--ink-soft)">Q · Kᵀ</text><text class="lbl-f" x="64" y="78">scores</text>
+        <rect x="140" y="46" width="96" height="40" rx="7" class="box"/><text class="lbl-s" x="188" y="62" fill="var(--ink-soft)">÷ √d_k</text><text class="lbl-f" x="188" y="78">scale</text>
+        <rect x="264" y="46" width="110" height="40" rx="7" class="box" style="stroke:#B0670C;stroke-width:2;"/><text class="f-amber lbl-s" x="319" y="62">softmax</text><text class="lbl-f" x="319" y="78">→ weights α</text>
+        <rect x="402" y="46" width="96" height="40" rx="7" class="box" style="stroke:#6B4FA0;stroke-width:2;"/><text class="f-purple lbl-s" x="450" y="62">α · V</text><text class="lbl-f" x="450" y="78">combine</text>
+        <rect x="526" y="46" width="96" height="40" rx="7" class="box"/><text class="lbl-s" x="574" y="70" fill="var(--ink)">output</text>
+      </g>
+      <g fill="var(--ink-soft)">
+        <path class="flow" d="M112,66 H140"/><path class="flow" d="M236,66 H264"/><path class="flow" d="M374,66 H402"/><path class="flow" d="M498,66 H526"/>
+      </g>
+    </svg>
+    <figcaption><b>Fig 3.</b> Scaled dot-product attention. The same pipeline runs for every query position in parallel (Q, K, V packed as matrices).</figcaption>
+  </figure>
+
+  <div class="note warn"><b>Why ÷ √d<sub>k</sub>?</b> If q and k have components with variance 1, their dot product q·k has variance d<sub>k</sub>. For large d<sub>k</sub> the scores grow large, pushing softmax into regions with <b>vanishing gradients</b>. Dividing by √d<sub>k</sub> rescales variance back to ~1.</div>
+
+  <h2 id="s5"><span class="num">5.</span>Worked Example — the Token "VPN"</h2>
+  <p>For the token <b>VPN</b>, a trained model may learn relationships involving <b>disconnects</b>, <b>security</b> and <b>update</b> — computed as numerical weights, not hand-picked. For one Query position:</p>
+  <table>
+    <thead><tr><th>Position</th><th>Illustrative attention weight</th></tr></thead>
+    <tbody>
+      <tr><td>VPN</td><td>0.10</td></tr>
+      <tr><td>disconnects</td><td><b>0.45</b></td></tr>
+      <tr><td>security</td><td>0.10</td></tr>
+      <tr><td>update</td><td><b>0.35</b></td></tr>
+    </tbody>
+  </table>
+
+  <figure class="fig">
+    <svg viewBox="0 0 640 150" role="img" aria-label="Attention weights for query VPN: disconnects 0.45, update 0.35, VPN 0.10, security 0.10, output is a weighted sum of value vectors.">
+      <line x1="120" y1="118" x2="420" y2="118" stroke="var(--line)" stroke-width="1.2"/>
+      <g text-anchor="middle">
+        <rect x="130" y="106" width="56" height="12" style="fill:color-mix(in srgb,#6B4FA0 35%,var(--paper-3));"/><text class="lbl-s" x="158" y="134" fill="var(--ink-soft)">VPN</text><text class="lbl-f" x="158" y="100">0.10</text>
+        <rect x="200" y="64" width="56" height="54" style="fill:color-mix(in srgb,#6B4FA0 70%,var(--paper-3));"/><text class="lbl-s" x="228" y="134" fill="var(--ink-soft)">disconnects</text><text class="lbl-f" x="228" y="58">0.45</text>
+        <rect x="270" y="106" width="56" height="12" style="fill:color-mix(in srgb,#6B4FA0 35%,var(--paper-3));"/><text class="lbl-s" x="298" y="134" fill="var(--ink-soft)">security</text><text class="lbl-f" x="298" y="100">0.10</text>
+        <rect x="340" y="76" width="56" height="42" style="fill:color-mix(in srgb,#6B4FA0 60%,var(--paper-3));"/><text class="lbl-s" x="368" y="134" fill="var(--ink-soft)">update</text><text class="lbl-f" x="368" y="70">0.35</text>
+      </g>
+      <text class="lbl f-purple" x="520" y="70" text-anchor="middle">output =</text>
+      <text class="lbl-s" x="520" y="90" text-anchor="middle" fill="var(--ink-soft)">Σ weightᵢ · Vᵢ</text>
+      <text class="lbl-f" x="520" y="110" text-anchor="middle">≈ disconnects + update</text>
+      <path class="flow" d="M400,96 H470" style="stroke:#6B4FA0;"/><polygon points="470,96 460,91 460,101" class="f-purple"/>
+    </svg>
+    <figcaption><b>Fig 4.</b> The Query's output is a weighted combination of the Value vectors — mostly "disconnects" and "update". Every token computes its own distribution like this, in parallel.</figcaption>
+  </figure>
+
+  <h2 id="s6"><span class="num">6.</span>Multi-Head Attention</h2>
+  <p>Why not one attention? Because the model may benefit from learning <b>different kinds of relationships at once</b>. Each <b>head</b> gets its own W<sub>Q</sub>, W<sub>K</sub>, W<sub>V</sub>, attends differently, and the outputs are <b>concatenated and projected</b>:</p>
+  <div class="formula" style="font-size:.95rem;">
+    head<sub>i</sub> = Attention(X·W<sub>Q</sub><sup>i</sup>, X·W<sub>K</sub><sup>i</sup>, X·W<sub>V</sub><sup>i</sup>)<br/>
+    MultiHead(Q,K,V) = Concat(head<sub>1</sub>, …, head<sub>h</sub>) · W<sub>O</sub>
+    <span class="sub">Paper: h = 8 heads, each d<sub>k</sub> = d<sub>v</sub> = 512/8 = 64, so total cost ≈ one full-size head.</span>
+  </div>
+
+  <figure class="fig">
+    <svg viewBox="0 0 640 170" role="img" aria-label="Three heads each with own Q K V run in parallel, concatenate, then an output projection.">
+      <text class="lbl" x="320" y="22" text-anchor="middle">token representations</text>
+      <g text-anchor="middle" font-size="11" font-weight="700">
+        <rect x="40" y="48" width="150" height="48" class="box" style="stroke:#3B6E63;stroke-width:2;"/><text class="f-teal lbl-s" x="115" y="68">Head 1</text><text class="lbl-f" x="115" y="84">own Q, K, V</text>
+        <rect x="245" y="48" width="150" height="48" class="box" style="stroke:#B0670C;stroke-width:2;"/><text class="f-amber lbl-s" x="320" y="68">Head 2</text><text class="lbl-f" x="320" y="84">own Q, K, V</text>
+        <rect x="450" y="48" width="150" height="48" class="box" style="stroke:#1E6FA8;stroke-width:2;"/><text class="f-blue lbl-s" x="525" y="68">Head 3</text><text class="lbl-f" x="525" y="84">own Q, K, V</text>
+        <rect x="200" y="122" width="240" height="38" class="box" style="stroke:#6B4FA0;stroke-width:2;"/><text class="f-purple lbl-s" x="320" y="146">Concat → output projection W_O</text>
+      </g>
+      <g fill="var(--ink-soft)">
+        <path class="flow" d="M115,96 C 115,112 300,110 310,122" style="stroke:#6B4FA0;"/>
+        <path class="flow" d="M320,96 V122" style="stroke:#6B4FA0;"/>
+        <path class="flow" d="M525,96 C 525,112 340,110 330,122" style="stroke:#6B4FA0;"/>
+      </g>
+    </svg>
+    <figcaption><b>Fig 5.</b> Multi-head attention. Heads run in parallel, each learning a different relationship <i>subspace</i>; their outputs are concatenated and linearly projected. Roles like "grammar" or "sentiment" are <b>not assigned</b> — any such patterns emerge through training.</figcaption>
+  </figure>
+
+  <h2 id="s7"><span class="num">7.</span>The Transformer Block</h2>
+  <p>Around each sub-layer (attention and FFN) sits a <b>residual connection + LayerNorm</b>, and after attention comes a <b>position-wise feed-forward network</b>:</p>
+  <div class="formula" style="font-size:.95rem;">
+    Add &amp; Norm: &nbsp; output = LayerNorm( x + Sublayer(x) )<br/>
+    FFN(x) = max(0, x·W₁ + b₁)·W₂ + b₂
+    <span class="sub">The FFN is a small MLP applied to <i>each token position independently and identically</i>.</span>
+  </div>
+  <div class="note"><b>Full block</b> = Multi-Head Self-Attention → Add&amp;Norm → FFN → Add&amp;Norm. The encoder stacks N = 6 of these; d<sub>model</sub> = 512 throughout so residuals line up.</div>
+
+  <h2 id="s8"><span class="num">8.</span>Positional Encoding</h2>
+  <p>Attention is <b>permutation-invariant</b> — shuffle the tokens and the output just shuffles too. To inject order, we <b>add</b> a positional encoding to each embedding, using sine/cosine waves of different frequencies:</p>
+  <div class="formula" style="font-size:.95rem;">
+    PE(pos, 2i) = sin(pos / 10000^(2i/d)) &nbsp;·&nbsp; PE(pos, 2i+1) = cos(pos / 10000^(2i/d))
+  </div>
+  <figure class="fig">
+    <svg viewBox="0 0 640 120" role="img" aria-label="Sine and cosine waves of different frequencies used as positional encodings.">
+      <line x1="30" y1="60" x2="610" y2="60" stroke="var(--line)" stroke-width="1"/>
+      <path class="teal" fill="none" stroke-width="2.4" d="M30,60 Q 75,18 120,60 T 210,60 T 300,60 T 390,60 T 480,60 T 570,60"/>
+      <path class="amber" fill="none" stroke-width="2.4" d="M30,30 Q 105,95 180,30 T 330,30 T 480,30 T 630,30"/>
+      <text class="f-teal lbl-s" x="560" y="86">high freq (sin)</text>
+      <text class="f-amber lbl-s" x="120" y="22">low freq (cos)</text>
+    </svg>
+    <figcaption><b>Fig 6.</b> Each embedding dimension gets a sinusoid of a different wavelength; a token's position is a unique combination of wave values, added straight onto its word embedding.</figcaption>
+  </figure>
+
+  <h2 id="s9"><span class="num">9.</span>Encoder, Decoder, BERT &amp; GPT</h2>
+  <ul>
+    <li><b>Encoder</b> (N=6 blocks): self-attention where Q, K, V all come from the input. Every position attends to all positions. → <b>BERT</b> (bidirectional, masked-language-model pretraining).</li>
+    <li><b>Decoder</b> (N=6 blocks): adds <b>masked self-attention</b> (future positions set to −∞ before softmax, so token i only sees ≤ i) plus <b>encoder-decoder cross-attention</b> (Q from decoder, K/V from encoder). → <b>GPT</b> (causal, next-token pretraining).</li>
+  </ul>
+  <div class="note"><b>Three uses of attention in the Transformer:</b> (1) encoder self-attention, (2) decoder masked self-attention, (3) encoder-decoder cross-attention.</div>
+
+  <h2 id="s10"><span class="num">10.</span>Interview Q&amp;A + Summary</h2>
+  <div class="qa"><div class="q">Explain Q, K, V in one line each.</div><div class="a">Q = what I'm looking for; K = how info is matched; V = what info is combined. All learned projections of X.</div></div>
+  <div class="qa"><div class="q">Why scale by √d<sub>k</sub>?</div><div class="a">Large dot products saturate softmax and vanish gradients; scaling keeps variance ~1.</div></div>
+  <div class="qa"><div class="q">Why multiple heads?</div><div class="a">Learn several relationship subspaces in parallel; roles emerge in training, not assigned. Concat + W<sub>O</sub>.</div></div>
+  <div class="qa"><div class="q">Why positional encoding?</div><div class="a">Attention is order-blind; sin/cos signals inject token position.</div></div>
+  <div class="qa"><div class="q">Decoder masking?</div><div class="a">Set future-position scores to −∞ before softmax so predictions for position i use only ≤ i.</div></div>
+  <div class="qa"><div class="q">Self vs cross attention?</div><div class="a">Self: Q,K,V from the same sequence. Cross: Q from decoder, K,V from encoder.</div></div>
+  <div class="qa"><div class="q">Complexity &amp; why still worth it?</div><div class="a">O(n²·d) per layer, but O(1) path length and full parallelism — faster training, better long-range.</div></div>
+  <div class="qa"><div class="q">BERT vs GPT?</div><div class="a">BERT = encoder (bidirectional); GPT = decoder (causal next-token).</div></div>
+
+  <div class="summary-box">
+    <h3>The whole idea, in one paragraph</h3>
+    <p>A Transformer replaces recurrence with <b>attention</b>. Tokens are embedded and given a <b>positional encoding</b>, then projected into <b>Q, K, V</b> (learned Input×Weights). <b>Scaled dot-product attention</b> — softmax(QKᵀ/√d<sub>k</sub>)·V — lets every token build a context vector as a weighted sum of all Values, with weights ≥ 0 summing to 1. <b>Multi-head</b> attention runs several of these in parallel to capture different relationships, then concatenates and projects them. Each block wraps attention and a <b>position-wise FFN</b> in <b>residual + LayerNorm</b>, and N = 6 blocks stack into an <b>encoder</b> (→ BERT) or <b>decoder</b> (masked + cross-attention → GPT). The result: fully parallel, O(1)-path, state-of-the-art sequence modelling — "attention is all you need".</p>
+  </div>
+  <div class="pill-row">
+    <span class="pill">Self-attention</span>
+    <span class="pill">Q = XW_Q, K = XW_K, V = XW_V</span>
+    <span class="pill">softmax(QKᵀ/√d_k)·V</span>
+    <span class="pill">Multi-head</span>
+    <span class="pill">Add &amp; Norm</span>
+    <span class="pill">Position-wise FFN</span>
+    <span class="pill">Positional encoding</span>
+    <span class="pill">Masking</span>
+    <span class="pill">BERT / GPT</span>
+  </div>
+</div>
+</body>
+</html>

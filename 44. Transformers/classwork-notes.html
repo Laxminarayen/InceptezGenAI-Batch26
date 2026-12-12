@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Classwork Notes · Transformers in Depth</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root{ --paper:#F6F0E1; --paper-2:#EDE3CC; --paper-3:#E4D8BC; --ink:#20283A; --ink-soft:#4E5670; --ink-faint:#7C7A63; --line: rgba(32,40,58,.16); --accent:#6B4FA0; --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  @media (prefers-color-scheme: dark){ :root{ --paper:#161A24; --paper-2:#1E2432; --paper-3:#272E40; --ink:#EFE9DA; --ink-soft:#B9BECC; --ink-faint:#8C8F7E; --line: rgba(239,233,218,.16); --accent:#B49AE0; } }
+  *{box-sizing:border-box;}
+  body{ margin:0; font-family:var(--font); background:var(--paper); color:var(--ink); -webkit-font-smoothing:antialiased; line-height:1.6; }
+  .wrap{max-width:850px; margin:0 auto; padding:clamp(24px,5vw,56px) clamp(18px,4vw,32px) 80px;}
+  .kicker{font-size:.76rem; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:var(--accent);}
+  h1{font-size:clamp(1.7rem,4vw,2.4rem); font-weight:900; letter-spacing:-0.01em; margin:8px 0 6px;}
+  .subtitle{color:var(--ink-soft); font-size:1rem; margin-bottom:8px;}
+  .pdf-link{display:inline-flex; align-items:center; gap:8px; margin:14px 10px 34px 0; font-size:.9rem; font-weight:700; color:var(--ink); background:var(--paper-2); border:1px solid var(--line); border-radius:999px; padding:9px 18px; text-decoration:none;}
+  .pdf-link:hover{border-color:var(--accent); color:var(--accent);}
+  h2{font-size:1.35rem; font-weight:900; margin:44px 0 14px; padding-top:16px; border-top:1px solid var(--line);}
+  h2:first-of-type{border-top:none; padding-top:0; margin-top:0;}
+  h3{font-size:1.05rem; font-weight:800; margin:22px 0 8px; color:var(--accent);}
+  p{margin:0 0 12px; color:var(--ink-soft);}
+  p b, li b{color:var(--ink);}
+  ul, ol{margin:0 0 14px; padding-left:22px; color:var(--ink-soft);}
+  li{margin-bottom:6px;}
+  .formula{background:var(--paper-2); border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:10px; padding:14px 18px; margin:14px 0; font-weight:700; color:var(--ink); font-size:1.02rem;}
+  .formula .sub{display:block; font-weight:500; font-size:.86rem; color:var(--ink-faint); margin-top:4px;}
+  table{width:100%; border-collapse:collapse; margin:14px 0 18px; font-size:.9rem;}
+  th, td{padding:8px 10px; text-align:left; border:1px solid var(--line);}
+  th{background:var(--paper-2); font-weight:800; font-size:.76rem; text-transform:uppercase; letter-spacing:.03em; color:var(--ink-soft);}
+  tr.hl td{background:color-mix(in srgb, var(--accent) 10%, transparent); font-weight:800;}
+  .note{background:var(--paper-2); border:1px solid var(--line); border-radius:10px; padding:12px 16px; font-size:.9rem; color:var(--ink-soft); margin:14px 0;}
+  .note b{color:var(--ink);}
+  .note.q{border-left:4px solid var(--accent);}
+  .agenda{display:flex; flex-wrap:wrap; gap:10px; margin:14px 0 20px;}
+  .agenda span{background:var(--paper-2); border:1px solid var(--line); border-radius:999px; padding:8px 16px; font-size:.86rem; font-weight:700; color:var(--ink);}
+  code{background:var(--paper-2); border-radius:5px; padding:1px 6px; font-size:.92em; font-family:var(--mono);}
+  pre{background:#10141c; color:#dfe6f2; border-radius:12px; padding:16px 18px; overflow-x:auto; margin:14px 0 18px; font-size:.85rem; line-height:1.55; font-family:var(--mono);}
+  pre code{background:none; padding:0;}
+  pre .cmt{color:#7f8aa0;}
+  .qa{background:var(--paper-2); border:1px solid var(--line); border-radius:12px; padding:14px 18px; margin:12px 0;}
+  .qa .q{font-weight:800; color:var(--ink); margin-bottom:4px;}
+  .qa .a{color:var(--ink-soft); font-size:.94rem;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">Day 44 · Classwork Notes · Generative AI</div>
+  <h1>Transformers in Depth</h1>
+  <p class="subtitle">The architecture behind ChatGPT, BERT and GPT — built entirely on attention, no recurrence. We trace the data flow block by block (tokens → embeddings + position → Q/K/V → attention → multi-head → feed-forward), with the full Query/Key/Value mechanics, a worked example, and interview-ready notes. Take-away: how does each block in a Transformer actually work?</p>
+  <a class="pdf-link" href="Classwork.pdf" target="_blank">📄 Handwritten notes (PDF)</a>
+  <a class="pdf-link" href="Transformers.pdf" target="_blank">📄 Paper: Attention Is All You Need</a>
+  <a class="pdf-link" href="transformers-slides.html" target="_blank">🖥️ Interactive slide deck</a>
+
+  <h2>Agenda</h2>
+  <div class="agenda">
+    <span>Revision (multimodal → RNN/LSTM → seq2seq)</span>
+    <span>Why Transformers</span>
+    <span>Q, K, V</span>
+    <span>Scaled dot-product attention</span>
+    <span>Multi-head attention</span>
+    <span>The full Transformer block</span>
+    <span>BERT / GPT &amp; NLP tasks</span>
+  </div>
+
+  <h2>Part I: Why Transformers?</h2>
+  <p>RNNs and LSTMs process a sequence <b>one word at a time</b>, which (1) prevents <b>parallelization</b> during training, and (2) makes distant words far apart in the computation. The Transformer is an <b>encoder → decoder</b> architecture that <b>dispenses with recurrence entirely</b> and relies solely on attention.</p>
+  <h3>Advantages</h3>
+  <ol>
+    <li><b>Parallelizable</b> — all positions processed at once → less time to train.</li>
+    <li><b>State of the art</b> — e.g. machine translation (English → German/French): higher BLEU at a fraction of the training cost.</li>
+  </ol>
+  <div class="note"><b>Two families</b> both built from the same block: <b>BERT</b> = the <b>encoder</b> (bidirectional, understands text); <b>GPT</b> = the <b>decoder</b> (causal, generates text one token at a time).</div>
+  <div class="note q"><b>Q: Is the attention mechanism only for Transformers?</b> No — attention existed with RNN seq2seq. The Transformer's contribution is making attention the <i>whole</i> model. (Any function used inside a neural network must be <b>differentiable</b> so it can train by backprop — attention is just matrix multiplies + softmax, so it qualifies.)</div>
+
+  <h2>Part II: The Attention Mechanism</h2>
+  <p>Recall the RNN context vector: <b>C<sub>t</sub> = Σ α<sub>t,i</sub>·h<sub>i</sub></b> with α<sub>t,i</sub> ≥ 0 and Σ<sub>i</sub> α<sub>t,i</sub> = 1. In words: <b>context vector = Σ (attention weight × information/value vector)</b>. Attention generalises this: every token builds its own context from the words it chooses to attend to.</p>
+
+  <h3>Query, Key, Value</h3>
+  <table>
+    <thead><tr><th>Symbol</th><th>Role (one line)</th></tr></thead>
+    <tbody>
+      <tr><td><b>Q — Query</b></td><td>What information am I looking for?</td></tr>
+      <tr><td><b>K — Key</b></td><td>How can information be matched? (searchable description)</td></tr>
+      <tr><td><b>V — Value</b></td><td>What information should be combined? (the content itself)</td></tr>
+    </tbody>
+  </table>
+  <p>Q, K, V are three <b>learned projections</b> of the input X. This connects directly to the MLP — it's just <b>Input × Weights</b>:</p>
+  <div class="formula">Q = X·W<sub>Q</sub>, &nbsp; K = X·W<sub>K</sub>, &nbsp; V = X·W<sub>V</sub><span class="sub">In attention the model learns three projection matrices W<sub>Q</sub>, W<sub>K</sub>, W<sub>V</sub> by backprop — exactly like any dense layer learns its weights.</span></div>
+  <div class="formula" style="font-size:.98rem;">
+    Q and K → Scores → Weights<br/>
+    Weights and V → Contextual Output
+  </div>
+
+  <h3>Industry example — the token "VPN"</h3>
+  <p>For the token <b>VPN</b>, a trained model may learn relationships involving <b>disconnects</b>, <b>security</b>, and <b>update</b>. The model calculates <b>numerical attention weights</b> rather than manually choosing these English words.</p>
+  <div class="note"><b>Mini example — one Query position's attention weights:</b></div>
+  <table>
+    <thead><tr><th>Position</th><th>Illustrative weight</th></tr></thead>
+    <tbody>
+      <tr><td>VPN</td><td>0.10</td></tr>
+      <tr class="hl"><td>disconnects</td><td>0.45</td></tr>
+      <tr><td>security</td><td>0.10</td></tr>
+      <tr class="hl"><td>update</td><td>0.35</td></tr>
+    </tbody>
+  </table>
+  <p>This Query's attention output is a <b>weighted combination of the Value vectors</b> for these positions (mostly "disconnects" and "update"). In the actual sentence, <b>every token position computes its own distribution</b> over the permitted positions. <b>Result:</b> every token gets an updated representation that uses contextual information.</p>
+
+  <h2>Part III: Scaled Dot-Product Attention</h2>
+  <p>The exact computation, for a query against all keys:</p>
+  <div class="formula">Attention(Q, K, V) = softmax( Q·Kᵀ / √d<sub>k</sub> ) · V</div>
+  <h3>The steps</h3>
+  <ol>
+    <li><b>Compare Q &amp; K</b> → <b>Q × Kᵀ = Scores</b> (dot product; bigger = more related).</li>
+    <li><b>Scale</b> by √d<sub>k</sub> (= √512/h, often √64) to keep the numbers stable.</li>
+    <li><b>Scores → Softmax → Attention weights</b> (each ≥ 0, all sum to 1).</li>
+    <li><b>Attention weights × V → Output</b> (the context-aware representation).</li>
+  </ol>
+  <div class="note q"><b>Q: Why divide by √d<sub>k</sub>?</b> With large d<sub>k</sub> the dot products grow large, pushing <b>softmax into saturation</b> (one weight ≈ 1, the rest ≈ 0) where gradients vanish. Scaling by √d<sub>k</sub> keeps the variance ~1 so training stays stable.</div>
+  <div class="note"><b>Worked example</b> — "The Speaker is Bad": each token produces its Query Q and Key K; scores = Q<sub>i</sub>·K<sub>j</sub>; softmax(scores) = attention weights; weights × V = the output. See the <a href="transformers-slides.html">interactive simulator</a> to step through Scores → Softmax → Weights × V → Output for "The VPN stopped working after security update".</div>
+
+  <h2>Part IV: Multi-Head Attention</h2>
+  <p><b>Why not use just one attention calculation?</b> Because the model may benefit from learning <b>different kinds of relationships simultaneously</b>. Processing <i>"The VPN stopped working after the latest security update"</i>:</p>
+  <ul>
+    <li>One head might learn useful relationships involving <b>VPN</b> and <b>stopped working</b>.</li>
+    <li>Another might learn relationships involving <b>after</b> and <b>security update</b>.</li>
+    <li>A third might learn other patterns.</li>
+  </ul>
+  <p>These are <b>illustrative possibilities, not rules assigned to the heads.</b> Each head has its <b>own Q, K, V projections</b>; the head outputs are <b>concatenated and passed through an output projection</b>.</p>
+  <div class="formula" style="font-size:.95rem;">
+    head<sub>i</sub> = Attention(X·W<sub>Q</sub><sup>i</sup>, X·W<sub>K</sub><sup>i</sup>, X·W<sub>V</sub><sup>i</sup>)<br/>
+    MultiHead = Concat(head<sub>1</sub>, …, head<sub>h</sub>) · W<sub>O</sub>
+    <span class="sub">Paper: h = 8 heads, each d<sub>k</sub> = d<sub>v</sub> = 512/8 = 64, so total cost ≈ one full-size head.</span>
+  </div>
+  <div class="note"><b>In plain words:</b> "Multiple heads allow the model to learn several sets of token relationships. Their outputs are combined into a representation that can be passed to the next layer." One head is <b>not</b> automatically a grammar head or a sentiment head — those patterns, if present, <b>emerge through training</b>.</div>
+
+  <h2>Part V: The Full Transformer Block (data flow)</h2>
+  <ol>
+    <li><b>Tokenize</b> — text → tokens → integer IDs.</li>
+    <li><b>Embedding + Positional Encoding</b> — each ID → a learned vector (d<sub>model</sub> = 512); <b>add</b> a sin/cos position signal so order is encoded (attention is otherwise order-blind).</li>
+    <li><b>Q, K, V projection</b> — Q = XW<sub>Q</sub>, K = XW<sub>K</sub>, V = XW<sub>V</sub>.</li>
+    <li><b>Multi-Head Self-Attention</b> — softmax(QKᵀ/√d<sub>k</sub>)·V per head, concat + W<sub>O</sub>.</li>
+    <li><b>Add &amp; Norm</b> — residual + LayerNorm: <code>LayerNorm(x + Sublayer(x))</code>.</li>
+    <li><b>Position-wise Feed-Forward</b> — <code>FFN(x) = max(0, xW₁+b₁)W₂+b₂</code>, applied to each token independently.</li>
+    <li><b>Add &amp; Norm</b> again → output feeds the next identical block.</li>
+  </ol>
+  <div class="note"><b>Stacking:</b> the encoder is N = 6 identical blocks; the decoder adds a <b>masked</b> self-attention (can't see future tokens) and an <b>encoder-decoder (cross) attention</b> where the Query comes from the decoder and the Keys/Values from the encoder.</div>
+
+  <h2>Positional Encoding</h2>
+  <div class="formula" style="font-size:.95rem;">
+    PE(pos, 2i) = sin(pos / 10000^(2i/d))<br/>
+    PE(pos, 2i+1) = cos(pos / 10000^(2i/d))
+    <span class="sub">Added to the input embeddings so the model knows <i>where</i> each token sits; sinusoids let it generalise to longer sequences.</span>
+  </div>
+
+  <h2 id="interview">📌 Interview Notes — Attention &amp; Transformers</h2>
+  <div class="qa"><div class="q">1. Explain Q, K, V in one line each.</div><div class="a"><b>Q</b> = what information am I looking for; <b>K</b> = how can information be matched; <b>V</b> = what information should be combined. All three are learned linear projections of the input (Q = XW<sub>Q</sub>, etc.).</div></div>
+  <div class="qa"><div class="q">2. Why do we scale scores by √d<sub>k</sub>?</div><div class="a">Large dot products saturate softmax and kill gradients; dividing by √d<sub>k</sub> keeps variance ~1 and training stable.</div></div>
+  <div class="qa"><div class="q">3. What does softmax do in attention?</div><div class="a">Turns arbitrary scores into attention weights that are ≥ 0 and sum to 1 — a probability distribution over how much to attend to each token.</div></div>
+  <div class="qa"><div class="q">4. Self-attention vs cross-attention?</div><div class="a">Self-attention: Q, K, V all come from the same sequence. Cross-attention (encoder-decoder): Q comes from the decoder, K and V from the encoder output.</div></div>
+  <div class="qa"><div class="q">5. Why multiple heads?</div><div class="a">To learn several relationship subspaces in parallel. Heads aren't pre-assigned to grammar/sentiment — any such roles emerge through training. Outputs are concatenated and projected (W<sub>O</sub>).</div></div>
+  <div class="qa"><div class="q">6. Why positional encoding?</div><div class="a">Attention is permutation-invariant (order-blind). Adding sin/cos position signals injects word order.</div></div>
+  <div class="qa"><div class="q">7. What is masking in the decoder, and why?</div><div class="a">Before softmax, set the scores for future positions to −∞ so token i can only attend to tokens ≤ i — preserving the auto-regressive (next-token) property.</div></div>
+  <div class="qa"><div class="q">8. Why do Transformers beat RNN/LSTM?</div><div class="a">Fully parallel (no sequential dependency), constant path length O(1) between any two tokens (vs O(n) for RNN), and better long-range modelling.</div></div>
+  <div class="qa"><div class="q">9. Computational complexity of self-attention?</div><div class="a">O(n²·d) — quadratic in sequence length n (every token attends to every token). The trade-off for full parallelism and short paths.</div></div>
+  <div class="qa"><div class="q">10. Role of Add &amp; Norm (residual + LayerNorm)?</div><div class="a">Residuals let gradients flow through deep stacks; LayerNorm stabilises activations: output = LayerNorm(x + Sublayer(x)).</div></div>
+  <div class="qa"><div class="q">11. BERT vs GPT?</div><div class="a">BERT = Transformer <b>encoder</b> (bidirectional, masked-language-model pretraining). GPT = Transformer <b>decoder</b> (causal, next-token pretraining).</div></div>
+  <div class="qa"><div class="q">12. Are Q, K, V fixed or learned?</div><div class="a">Learned — W<sub>Q</sub>, W<sub>K</sub>, W<sub>V</sub> (and W<sub>O</sub>) are trained by backprop, just like MLP weights.</div></div>
+
+  <div class="note"><b>Full reference with diagrams &amp; animations:</b> see <a href="transformers-textbook-notes.html">Transformers — Reference Notes</a> and the <a href="transformers-slides.html">interactive deck</a>.</div>
+  <div class="note"><b>Next:</b> derived architectures and the LLM stack — BERT, GPT, pretraining &amp; fine-tuning, prompting, RAG.</div>
+</div>
+</body>
+</html>
