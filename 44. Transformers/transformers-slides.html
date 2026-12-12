@@ -285,7 +285,7 @@
         <h1>Why not <span class="glow">one</span> attention calculation?</h1>
         <p class="body-text">Because the model may benefit from learning <b>different kinds of relationships at once</b>. Each <b>head</b> has its own Q, K, V projections and attends differently — then the outputs are <b>concatenated and projected</b>.</p>
         <div class="heads" id="headsWrap"></div>
-        <div class="banner info"><b>These are illustrative possibilities, not fixed roles.</b> One head is not automatically a "grammar head" or a "sentiment head" — any such patterns <b>emerge through training</b>. (The paper uses h = 8 heads, each d<sub>k</sub> = 512/8 = 64.)</div>
+        <div class="banner info"><span><b>These are illustrative possibilities, not fixed roles.</b> One head is not automatically a "grammar head" or a "sentiment head" — any such patterns <b>emerge through training</b>. (The paper uses h = 8 heads, each d<sub>k</sub> = 512/8 = 64.)</span></div>
       </div>
     </section>
 
@@ -298,7 +298,7 @@
         </div>
         <div class="stack">
           <div class="card" style="border-top:5px solid var(--accent);"><div class="ico">🧩</div><h3>In plain words</h3><p>"Multiple heads let the model learn several sets of token relationships. Their outputs are combined into one representation passed to the next layer."</p></div>
-          <div class="banner good">✓ Concatenate the head outputs → one linear <b>output projection W<sub>O</sub></b> → back to the model dimension.</div>
+          <div class="banner good"><span>✓ Concatenate the head outputs → one linear <b>output projection W<sub>O</sub></b> → back to the model dimension.</span></div>
         </div>
       </div>
     </section>
@@ -357,8 +357,8 @@
             <text class="mhs" x="680" y="292" text-anchor="middle">h parallel heads → different patterns → combined</text>
           </svg>
         </div>
-        <div class="banner info"><b>Same cost, more views:</b> each head projects the input to a smaller d<sub>k</sub> = d<sub>model</sub>/h (paper: 512/8 = 64; a 300-d vector with 3 heads → 100). So h heads cost about the same as one full-size head, but capture several relationship types at once.</div>
-        <div class="banner good"><b>⚠ Not a raw slice.</b> A head does <b>not</b> get dims 1–100 of the word vector. Each head has its <b>own learned projection</b> W<sub>Q</sub>/W<sub>K</sub>/W<sub>V</sub> (300→100) that reads <b>all 300 dimensions</b> — every head sees the whole vector, through a different lens. (Implementation: one 300→300 projection, then slice the <i>projected</i> result into 3×100 — the slice happens <i>after</i> all dims are mixed.)</div>
+        <div class="banner info"><span><b>Same cost, more views:</b> each head projects the input to a smaller d<sub>k</sub> = d<sub>model</sub>/h (paper: 512/8 = 64; a 300-d vector with 3 heads → 100), so h heads cost about the same as one full-size head but capture several relationship types at once.</span></div>
+        <div class="banner good"><span><b>⚠ Not a raw slice:</b> a head does <b>not</b> get dims 1–100 of the word vector. Each head has its own learned projection W<sub>Q</sub>/W<sub>K</sub>/W<sub>V</sub> (300→100) that reads all 300 dimensions, so every head sees the whole vector through a different lens. (In practice: one 300→300 projection, then the projected result is sliced into 3×100 — the slice happens after all dimensions are already mixed.)</span></div>
       </div>
     </section>
 
