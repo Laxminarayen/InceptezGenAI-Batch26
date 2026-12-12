@@ -275,6 +275,38 @@
   </ul>
   <div class="note"><b>Three uses of attention in the Transformer:</b> (1) encoder self-attention, (2) decoder masked self-attention, (3) encoder-decoder cross-attention.</div>
 
+  <h3>Cross-attention, in detail</h3>
+  <p><b>Cross-attention</b> is the bridge between the two stacks: it lets the <b>decoder look back at the encoder</b>. It uses the same formula, but Q and K/V come from <b>different</b> sequences:</p>
+  <table>
+    <thead><tr><th>Attention</th><th>Q</th><th>K</th><th>V</th></tr></thead>
+    <tbody>
+      <tr><td>Encoder self-attention</td><td>English</td><td>English</td><td>English</td></tr>
+      <tr><td>Decoder masked self-attention</td><td>French</td><td>French</td><td>French</td></tr>
+      <tr class="" style="font-weight:800;"><td>Encoder–decoder (cross)</td><td><b>French (decoder)</b></td><td><b>English (encoder)</b></td><td><b>English (encoder)</b></td></tr>
+    </tbody>
+  </table>
+  <figure class="fig">
+    <svg viewBox="0 0 640 170" role="img" aria-label="Cross-attention: the French word chat being generated sends a Query to the English encoder words and attends most to cat.">
+      <text class="lbl-s" x="320" y="20" text-anchor="middle" fill="var(--ink-soft)">ENCODER · English (Keys &amp; Values)</text>
+      <g text-anchor="middle" font-size="12" font-weight="800">
+        <rect x="120" y="30" width="70" height="30" class="box"/><text class="lbl" x="155" y="50">The</text>
+        <rect x="200" y="30" width="70" height="30" class="box" style="fill:color-mix(in srgb,#6B4FA0 60%,var(--paper-3));stroke:#6B4FA0;stroke-width:2;"/><text class="lbl" x="235" y="50" fill="#fff">cat</text>
+        <rect x="280" y="30" width="70" height="30" class="box"/><text class="lbl" x="315" y="50">sat</text>
+        <rect x="360" y="30" width="80" height="30" class="box"/><text class="lbl" x="400" y="50">down</text>
+      </g>
+      <g text-anchor="middle" font-size="12" font-weight="800">
+        <rect x="235" y="120" width="86" height="32" class="box" style="stroke:#1E6FA8;stroke-width:2.5;"/><text class="f-blue lbl" x="278" y="141">chat</text>
+      </g>
+      <text class="lbl-s" x="320" y="168" text-anchor="middle" fill="var(--ink-soft)">DECODER · French (Query)</text>
+      <path class="purple" fill="none" stroke-width="2.6" d="M270,120 C 250,88 240,76 235,62"/><polygon points="235,62 232,72 242,70" class="f-purple"/>
+      <path class="flow" d="M285,120 C 320,90 345,74 400,62" stroke-dasharray="3 3"/>
+      <path class="flow" d="M278,120 C 200,90 180,74 155,62" stroke-dasharray="3 3"/>
+      <text class="f-purple lbl-f" x="150" y="100">strong → "cat"</text>
+    </svg>
+    <figcaption><b>Fig 7.</b> Cross-attention during "The cat sat down" → "Le chat…". The French token "chat" (Query) scores against every English Key, softmaxes, and combines the English Values — attending most to "cat". K and V always come from the same place (the encoder); only Q comes from the decoder.</figcaption>
+  </figure>
+  <div class="note warn"><b>Common confusion.</b> It is <b>not</b> "Q and K from English, V from French". K and V are a matched pair describing the <i>same</i> source tokens, so both come from the encoder. Only the <b>Query</b> comes from the decoder.</div>
+
   <h2 id="s10"><span class="num">10.</span>Interview Q&amp;A + Summary</h2>
   <div class="qa"><div class="q">Explain Q, K, V in one line each.</div><div class="a">Q = what I'm looking for; K = how info is matched; V = what info is combined. All learned projections of X.</div></div>
   <div class="qa"><div class="q">Why scale by √d<sub>k</sub>?</div><div class="a">Large dot products saturate softmax and vanish gradients; scaling keeps variance ~1.</div></div>

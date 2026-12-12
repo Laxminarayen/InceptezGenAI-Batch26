@@ -339,6 +339,63 @@
       </div>
     </section>
 
+    <!-- CROSS ATTENTION -->
+    <section class="slide" data-section="eval" id="sX1">
+      <div class="slide-inner split">
+        <div class="stack">
+          <div class="eyebrow">Cross-Attention · The Encoder → Decoder Bridge</div>
+          <h1>Three places attention is <span class="glow">used</span></h1>
+          <p class="body-text">A decoder block has <b>three</b> sub-layers: masked self-attention, then <b>cross-attention</b> (the bridge to the encoder), then the FFN. Cross-attention is how the German decoder <i>looks back</i> at the English encoder.</p>
+          <div class="banner info"><b>Key rule:</b> in cross-attention, <b>Q comes from the decoder</b> (German), while <b>K and V both come from the encoder</b> (English). K and V always travel together — never split across the two languages.</div>
+        </div>
+        <div class="stack">
+          <div class="table-wrap" style="border:1px solid var(--line); border-radius:12px; overflow:hidden;">
+            <table style="width:100%; border-collapse:collapse; font-size:.86rem;">
+              <thead><tr style="background:var(--paper-3);"><th style="padding:8px; text-align:left;">Attention</th><th style="padding:8px;">Q</th><th style="padding:8px;">K</th><th style="padding:8px;">V</th></tr></thead>
+              <tbody>
+                <tr style="border-top:1px solid var(--line);"><td style="padding:8px; text-align:left;">Encoder self-attn</td><td style="text-align:center;">Eng</td><td style="text-align:center;">Eng</td><td style="text-align:center;">Eng</td></tr>
+                <tr style="border-top:1px solid var(--line);"><td style="padding:8px; text-align:left;">Decoder masked self-attn</td><td style="text-align:center;">Ger</td><td style="text-align:center;">Ger</td><td style="text-align:center;">Ger</td></tr>
+                <tr style="border-top:1px solid var(--line); background:color-mix(in srgb,var(--accent) 12%,transparent); font-weight:800;"><td style="padding:8px; text-align:left;">Encoder–decoder (cross)</td><td style="text-align:center;">Ger</td><td style="text-align:center;">Eng</td><td style="text-align:center;">Eng</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="banner good">✓ <b>Self-attention</b> = one sequence looking at itself. <b>Cross-attention</b> = one sequence (decoder) looking at another (encoder).</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" data-section="eval" id="sX2">
+      <div class="slide-inner stack">
+        <div class="eyebrow">Interactive · Cross-Attention in Translation</div>
+        <h1>The German word being generated looks back at <span class="glow">English</span></h1>
+        <div class="split" style="gap:clamp(16px,3vw,32px); align-items:stretch;">
+          <div class="visual-box" style="flex:1;">
+            <div class="footnote" style="text-align:center;">ENCODER · English source (Keys &amp; Values)</div>
+            <div class="tok-row" id="caSource"></div>
+            <div style="text-align:center; font-size:1.3rem; color:var(--accent);">▲ attention weights ▲</div>
+            <div class="footnote" style="text-align:center;">DECODER · generating German (Query) — click a word</div>
+            <div class="tok-row" id="caTarget"></div>
+          </div>
+          <div class="stack" style="justify-content:center;">
+            <div class="console">
+              <div class="field" style="width:100%;">
+                <label>German token being generated (Query)</label>
+                <div class="seg" id="caSeg">
+                  <button data-q="0" class="on">Le</button>
+                  <button data-q="1">chat</button>
+                  <button data-q="2">s'est</button>
+                  <button data-q="3">assis</button>
+                </div>
+              </div>
+            </div>
+            <div class="formula-box" style="font-size:.95rem;">Q = decoder (Fr) · K, V = encoder (Eng)<span class="sub">softmax(Q·Kᵀ/√d<sub>k</sub>)·V — the same formula, but Q and K/V come from different sequences.</span></div>
+            <div class="banner info" id="caReadout">Click a French word. Its Query scores against every English Key → softmax weights → combine the English Values. The darker an English word, the more it is attended to.</div>
+            <div class="footnote">Translating "The cat sat down" → "Le chat s'est assis". Illustrative alignment weights.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- INTERVIEW NOTES -->
     <section class="slide" data-section="eval" id="sE5">
       <div class="slide-inner stack">
@@ -505,6 +562,42 @@ function renderPipe(){
 $('#pipeStep').addEventListener('click',()=>{ if(pipeStage<BLOCKS.length-1){pipeStage++; renderPipe();} });
 $('#pipeReset').addEventListener('click',()=>{ pipeStage=-1; renderPipe(); });
 onEnter['sE3']=renderPipe;
+
+/* ================= Cross-attention (translation) ================= */
+const CA_SRC=["The","cat","sat","down"];                 // English encoder (K,V)
+const CA_TGT=["Le","chat","s'est","assis"];              // French decoder (Q)
+// attention weights: target index -> distribution over source words
+const CA_W={
+ 0:{"The":0.72,"cat":0.12,"sat":0.08,"down":0.08},       // Le -> The
+ 1:{"The":0.10,"cat":0.74,"sat":0.10,"down":0.06},       // chat -> cat
+ 2:{"The":0.06,"cat":0.10,"sat":0.64,"down":0.20},       // s'est -> sat
+ 3:{"The":0.05,"cat":0.08,"sat":0.37,"down":0.50}        // assis -> sat/down
+};
+let caQ=0;
+function renderCA(){
+  const src=$('#caSource'), tgt=$('#caTarget'); if(!src||!tgt) return;
+  const w=CA_W[caQ];
+  src.innerHTML='';
+  CA_SRC.forEach(t=>{
+    const el=document.createElement('span'); el.className='tok';
+    const wt=w[t]||0;
+    el.style.background='color-mix(in srgb, var(--c-eval) '+Math.round(wt*120)+'%, var(--paper-3))';
+    if(wt>0.4) el.style.color='#fff';
+    el.innerHTML=t+' <span style="font-size:.72rem;opacity:.8;">'+Math.round(wt*100)+'%</span>';
+    src.appendChild(el);
+  });
+  tgt.innerHTML='';
+  CA_TGT.forEach((t,i)=>{
+    const el=document.createElement('span'); el.className='tok'+(i===caQ?' query':'');
+    el.textContent=t; el.style.cursor='pointer';
+    el.addEventListener('click',()=>{caQ=i; $$('#caSeg button').forEach(b=>b.classList.toggle('on',+b.dataset.q===i)); renderCA();});
+    tgt.appendChild(el);
+  });
+  const topEng=Object.entries(w).sort((a,b)=>b[1]-a[1])[0][0];
+  $('#caReadout').innerHTML='Generating <b>“'+CA_TGT[caQ]+'”</b>: its Query attends most to the English word <b>“'+topEng+'”</b>. The output is a weighted sum of the English Values — so this French word is grounded in that English word.';
+}
+$$('#caSeg button').forEach(b=>b.addEventListener('click',()=>{ caQ=+b.dataset.q; $$('#caSeg button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); renderCA(); }));
+onEnter['sX2']=renderCA;
 
 buildDots();
 $('#totalNum').textContent=slideEls.length;
