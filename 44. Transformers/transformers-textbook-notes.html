@@ -243,6 +243,12 @@
     </svg>
     <figcaption><b>Fig 5.</b> Multi-head attention. Heads run in parallel, each learning a different relationship <i>subspace</i>; their outputs are concatenated and linearly projected. Roles like "grammar" or "sentiment" are <b>not assigned</b> — any such patterns emerge through training.</figcaption>
   </figure>
+  <div class="note warn"><b>Common misconception — is a head a raw slice of the word vector?</b> <b>No.</b> With a 300-d vector and 3 heads (d<sub>k</sub> = 300/3 = 100), it is <i>not</i> "dims 1–100 → head 1, dims 101–200 → head 2…". Each head has its <b>own learned projection</b> W<sub>Q</sub><sup>i</sup>, W<sub>K</sub><sup>i</sup>, W<sub>V</sub><sup>i</sup> of shape <b>300 × 100</b> that reads <b>all 300 dimensions</b> and maps them to 100 — so <b>every head sees the whole word vector</b>, just through a different lens.
+    <ul style="margin:6px 0 0; padding-left:20px;">
+      <li><b>Equivalent implementation:</b> one big 300→300 projection, then slice the <i>result</i> into 3 chunks of 100 (one per head). But that slice is of the <b>already-mixed</b> projected vector — every output dimension depends on all 300 inputs — so even the sliced 100-d piece was computed from the entire vector.</li>
+      <li><b>Why "same cost":</b> 3 heads × 100-d attention ≈ 1 head × 300-d attention in compute (d<sub>k</sub> shrank proportionally). Then concat 3×100 = 300 → output projection W<sub>O</sub> (300×300).</li>
+    </ul>
+  </div>
 
   <h2 id="s7"><span class="num">7.</span>The Transformer Block</h2>
   <p>Around each sub-layer (attention and FFN) sits a <b>residual connection + LayerNorm</b>, and after attention comes a <b>position-wise feed-forward network</b>:</p>
