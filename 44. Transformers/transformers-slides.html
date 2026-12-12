@@ -457,8 +457,8 @@
     <!-- BACKPROP / WEIGHT UPDATE -->
     <section class="slide" data-section="eval" id="sBP">
       <div class="slide-inner stack">
-        <div class="eyebrow">Interactive · How a Transformer Learns — Backprop &amp; Weight Updates</div>
-        <h1>After the loss: gradients flow <span class="glow">backward</span>, weights update</h1>
+        <div class="eyebrow">Interactive · Backprop Across the Full Encoder–Decoder (all 3 attentions)</div>
+        <h1>Loss → decoder → <span class="glow">cross-attention bridge</span> → encoder</h1>
         <div class="split" style="gap:clamp(16px,3vw,32px); align-items:stretch;">
           <div class="visual-box" style="flex:1;">
             <div class="pipe" id="bp"></div>
@@ -679,65 +679,64 @@ function renderCA(){
 $$('#caSeg button').forEach(b=>b.addEventListener('click',()=>{ caQ=+b.dataset.q; $$('#caSeg button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); renderCA(); }));
 onEnter['sX2']=renderCA;
 
-/* ================= Backprop & weight-update simulator ================= */
-// top (output) to bottom (input); gradients arrive top -> bottom
+/* ================= Backprop across the FULL encoder-decoder ================= */
+// gradients arrive top (loss) -> bottom (encoder embeddings); 3 attentions shown
 const BP=[
- {name:"Loss = CrossEntropy(ŷ, y)", role:"scalar error", weight:false,
-   msg:'<b>Step 2 · Compute the loss.</b> Compare the prediction ŷ with the true token y → one number L. Backprop starts from ∂L/∂ŷ.'},
- {name:"Output head  W_head", role:"logits = h·W_head", weight:true,
-   msg:'<b>Output head updates.</b> ∂L/∂W_head from the prediction error. This is the first weight matrix adjusted.'},
- {name:"Add & Norm 2  (γ₂, β₂)", role:"LayerNorm scale/shift", weight:true,
-   msg:'<b>Add & Norm 2.</b> Gradient passes through the residual (+) straight down AND through LayerNorm; its γ₂, β₂ update.'},
- {name:"FFN  W₂, b₂", role:"second dense layer", weight:true,
-   msg:'<b>FFN second layer.</b> ∂L/∂W₂, ∂L/∂b₂ computed. The feed-forward weights start adjusting.'},
- {name:"FFN  W₁, b₁", role:"first dense layer (ReLU)", weight:true,
-   msg:'<b>FFN first layer.</b> ∂L/∂W₁, ∂L/∂b₁. Gradient continues down toward the attention block.'},
- {name:"Add & Norm 1  (γ₁, β₁)", role:"LayerNorm scale/shift", weight:true,
-   msg:'<b>Add & Norm 1.</b> Residual sends the gradient both forward-path and skip-path; γ₁, β₁ update.'},
- {name:"W_O  (output projection)", role:"combines the heads", weight:true,
-   msg:'<b>Attention output projection W_O updates.</b> Now the gradient enters the attention itself.'},
- {name:"W_V", role:"Value projection", weight:true,
-   msg:'<b>W_V updates.</b> ∂L/∂W_V — how the Value vectors should change. (Separate matrix, shared over all positions.)'},
- {name:"W_K", role:"Key projection", weight:true,
-   msg:'<b>W_K updates.</b> ∂L/∂W_K — how matching (Keys) should change.'},
- {name:"W_Q", role:"Query projection", weight:true,
-   msg:'<b>W_Q updates.</b> ∂L/∂W_Q — how the Queries should change. W_Q, W_K, W_V are three separate matrices, all adjusted.'},
- {name:"Token Embedding", role:"ID → vector", weight:true,
-   msg:'<b>Embeddings update.</b> The gradient reaches the bottom: the word vectors themselves are tuned. (Sinusoidal positional encoding is fixed — no gradient.)'}
+ {grp:"",      name:"Loss = CrossEntropy(ŷ, y)", role:"scalar error", weight:false,
+   msg:'<b>Step 2 · Loss.</b> Compare prediction ŷ with target y → one number L. Backprop starts from ∂L/∂ŷ.'},
+ {grp:"OUT",   name:"Output head  W_head", role:"logits = h·W_head", weight:true,
+   msg:'<b>Output head updates</b> first — ∂L/∂W_head from the prediction error.'},
+ {grp:"DEC",   name:"Decoder FFN + Add&Norm", role:"W₁, W₂, γ, β", weight:true,
+   msg:'<b>Decoder FFN</b> and its LayerNorms update.'},
+ {grp:"DEC",   name:"Cross-Attention  (#3)", role:"W_Q(dec), W_O · K,V from encoder", weight:true, bridge:true,
+   msg:'<b>Attention #3 — Cross-Attention.</b> Decoder Query projection W_Q and output W_O update. Its Keys &amp; Values came from the <b>encoder</b>, so a gradient path now opens back into the encoder.'},
+ {grp:"DEC",   name:"Masked Self-Attention  (#2) + Add&Norm", role:"W_Q, W_K, W_V, W_O", weight:true,
+   msg:'<b>Attention #2 — Decoder masked self-attention.</b> All four decoder self-attn matrices update (masking kept it causal on the forward pass).'},
+ {grp:"DEC",   name:"Decoder token embeddings", role:"target IDs → vectors", weight:true,
+   msg:'<b>Decoder embeddings</b> (target language) update.'},
+ {grp:"BRIDGE",name:"↘ Gradient flows into the ENCODER", role:"carried by cross-attention K, V", weight:false, bridge:true,
+   msg:'<b>The bridge.</b> Because cross-attention read the encoder output as K and V, the decoder’s loss now flows <b>into the encoder</b>. This is how encoder weights learn from the decoder’s errors.'},
+ {grp:"ENC",   name:"Encoder FFN + Add&Norm", role:"W₁, W₂, γ, β", weight:true,
+   msg:'<b>Encoder FFN</b> and its LayerNorms update.'},
+ {grp:"ENC",   name:"Encoder Self-Attention  (#1) + Add&Norm", role:"W_Q, W_K, W_V, W_O", weight:true,
+   msg:'<b>Attention #1 — Encoder self-attention.</b> All four encoder self-attn matrices update.'},
+ {grp:"ENC",   name:"Encoder token embeddings", role:"source IDs → vectors", weight:true,
+   msg:'<b>Encoder embeddings</b> (source language) update — the bottom of the whole graph.'}
 ];
-let bpStage=-1; // -1 nothing, 0 forward, 1..=loss then comps, last=optimizer step
-const BP_LAST=BP.length+2; // 0 forward, 1 loss-row active == index handling below
+const GRPCOL={OUT:"var(--c-eval)",DEC:"var(--c-eval)",ENC:"var(--c-why)",BRIDGE:"var(--bad)"};
+let bpStage=-1;              // -1 start, 0 forward, 1..N components, N+1 optimizer
+const BP_N=BP.length, BP_LAST=BP.length+1;
 function renderBP(){
   const box=$('#bp'); if(!box) return; box.innerHTML='';
-  // header: forward done indicator
-  const fwd=document.createElement('div'); fwd.className='pipe-block'+(bpStage>=0?' on':'');
-  fwd.style.borderStyle='dashed';
-  fwd.innerHTML='<span class="pnum">▲</span><div><div class="pname">Forward pass → prediction ŷ</div><div class="psub">tokens → … → logits</div></div>'+(bpStage>=0?'<span style="margin-left:auto;color:var(--good);font-weight:800;">done</span>':'');
+  const applied=(bpStage===BP_LAST);
+  const reached=(bpStage>=1)?(applied?BP_N-1:bpStage-1):-1;
+  // forward header
+  const fwd=document.createElement('div'); fwd.className='pipe-block'+(bpStage>=0?' on':''); fwd.style.borderStyle='dashed';
+  fwd.innerHTML='<span class="pnum">▲</span><div><div class="pname">Forward pass → prediction ŷ</div><div class="psub">source → ENCODER → DECODER → logits</div></div>'+(bpStage>=0?'<span style="margin-left:auto;color:var(--good);font-weight:800;">done</span>':'');
   box.appendChild(fwd);
-  // components; gradient index reached = bpStage-1 (bpStage 1 => BP[0]=loss)
-  const reached = bpStage-1; // how many BP entries have been hit
-  const applied = bpStage>=BP_LAST;
   BP.forEach((c,i)=>{
     const el=document.createElement('div');
-    const active = i===reached && !applied;
-    const hit = i<=reached;
+    const active=(i===reached && !applied);
+    const hit=(i<=reached);
     el.className='pipe-block'+(active?' on':'');
-    el.style.opacity = hit? '1' : '.45';
+    el.style.opacity=hit?'1':'.42';
+    if(c.bridge && hit) el.style.borderColor='var(--bad)';
     let badge='';
     if(c.weight){
-      if(applied || (hit && i<reached)) badge='<span style="margin-left:auto;color:var(--good);font-weight:800;font-size:.8rem;">✓ updated '+(applied?'Δw':'∇')+'</span>';
-      else if(active) badge='<span style="margin-left:auto;color:var(--bad);font-weight:800;font-size:.8rem;">∂L/∂w ◀</span>';
-    } else if(hit){ badge='<span style="margin-left:auto;color:var(--bad);font-weight:800;font-size:.8rem;">start ◀</span>'; }
-    el.innerHTML='<span class="pnum" style="'+(c.weight?'':'background:'+(hit?'var(--bad)':'var(--paper-3)')+';color:#fff;')+'">'+(c.weight?'w':'L')+'</span><div><div class="pname">'+c.name+'</div><div class="psub">'+c.role+'</div></div>'+badge;
+      if(applied||(hit&&i<reached)) badge='<span style="margin-left:auto;color:var(--good);font-weight:800;font-size:.78rem;">✓ '+(applied?'Δw':'∇')+'</span>';
+      else if(active) badge='<span style="margin-left:auto;color:var(--bad);font-weight:800;font-size:.78rem;">∂L/∂w ◀</span>';
+    } else if(hit){ badge='<span style="margin-left:auto;color:var(--bad);font-weight:800;font-size:.78rem;">'+(c.grp==="BRIDGE"?"bridge":"start")+' ◀</span>'; }
+    const tag=c.grp?('<span style="font-size:.6rem;font-weight:800;letter-spacing:.04em;background:'+(GRPCOL[c.grp]||"var(--paper-3)")+';color:#fff;border-radius:4px;padding:1px 5px;margin-right:6px;">'+c.grp+'</span>'):'';
+    el.innerHTML='<span class="pnum" style="'+(c.weight?'':'background:'+(hit?"var(--bad)":"var(--paper-3)")+';color:#fff;')+'">'+(c.weight?'w':(c.grp==="BRIDGE"?'↘':'L'))+'</span><div><div class="pname">'+tag+c.name+'</div><div class="psub">'+c.role+'</div></div>'+badge;
     box.appendChild(el);
   });
   const r=$('#bpReadout');
-  if(bpStage<0) r.innerHTML='Press <b>Next step</b>: run the forward pass, compute the loss, then watch gradients flow back through each block and update its weights.';
-  else if(bpStage===0) r.innerHTML='<b>Step 1 · Forward pass.</b> Tokens flow up through the block to a prediction ŷ. No weights change yet.';
-  else if(applied) r.innerHTML='<b>Optimizer step — all weights updated at once.</b> w ← w − η·∂L/∂w for every matrix (W_Q, W_K, W_V, W_O, FFN, LayerNorm, embeddings). With Adam, each step is scaled per-parameter. Repeat for the next batch.';
+  if(bpStage<0) r.innerHTML='Press <b>Next step</b>: forward pass → loss → gradients flow back through the <b>decoder</b>, across the <b>cross-attention bridge</b> into the <b>encoder</b>, updating every weight.';
+  else if(bpStage===0) r.innerHTML='<b>Step 1 · Forward pass.</b> Source tokens go through the ENCODER; target tokens through the DECODER (which reads the encoder via cross-attention) → prediction ŷ. No weights change yet.';
+  else if(applied) r.innerHTML='<b>Optimizer step — every module updates at once.</b> w ← w − η·∂L/∂w for all 3 attentions’ W_Q/W_K/W_V/W_O, both FFNs, all LayerNorms, and both embeddings. (Adam scales each step per-parameter.) Repeat for the next batch.';
   else r.innerHTML=BP[reached].msg;
-  $('#bpStep').disabled = bpStage>=BP_LAST;
-  $('#bpStep').textContent = (bpStage===BP_LAST-1)?'Apply optimizer ▸':'Next step ▸';
+  $('#bpStep').disabled=(bpStage>=BP_LAST);
+  $('#bpStep').textContent=(bpStage===BP_LAST-1)?'Apply optimizer ▸':'Next step ▸';
 }
 $('#bpStep').addEventListener('click',()=>{ if(bpStage<BP_LAST){bpStage++; renderBP();} });
 $('#bpReset').addEventListener('click',()=>{ bpStage=-1; renderBP(); });
