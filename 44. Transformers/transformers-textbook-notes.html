@@ -167,8 +167,9 @@
     <li><b>Scores</b> = Q·Kᵀ — dot-product every query with every key (bigger = more related).</li>
     <li><b>Scale</b> ÷ √d<sub>k</sub> — stop the softmax from saturating (see below).</li>
     <li><b>Softmax</b> — scores → attention weights α, each ≥ 0 and Σα = 1.</li>
-    <li><b>Output</b> = Σ α<sub>i</sub>·v<sub>i</sub> — weighted sum of the Value vectors.</li>
+    <li><b>Output (context vector)</b> = Σ α<sub>i</sub>·v<sub>i</sub> — weighted sum of the Value vectors.</li>
   </ol>
+  <div class="formula">Context vector = Σ ( attention weight × information vector )<span class="sub">= Σ<sub>i</sub> α<sub>i</sub>·v<sub>i</sub>. The "information vector" is the <b>Value V</b>. Multiplying each attention weight by its Value and summing gives the token's new, context-aware representation — the same idea as the RNN context vector C<sub>t</sub> = Σ α<sub>t,i</sub>·h<sub>i</sub>.</span></div>
 
   <figure class="fig">
     <svg viewBox="0 0 640 130" role="img" aria-label="Attention pipeline: Q times K transpose gives scores, divide by root d_k, softmax to weights, times V to output.">

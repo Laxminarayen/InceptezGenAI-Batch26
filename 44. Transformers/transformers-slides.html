@@ -272,8 +272,8 @@
           <div class="banner info"><b>Softmax</b> turns arbitrary scores into weights that are <b>≥ 0 and sum to 1</b> — a probability distribution over "how much to attend to each token".</div>
         </div>
         <div class="stack">
-          <div class="formula-box" style="font-size:1rem;">context = Σ<sub>i</sub> α<sub>i</sub> · v<sub>i</sub><span class="sub">α<sub>i</sub> ≥ 0, &nbsp; Σ α<sub>i</sub> = 1 &nbsp;·&nbsp; Context vector = Σ (attention weight × information/value vector). The same idea as the RNN context vector C<sub>t</sub> = Σ α<sub>t,i</sub> h<sub>i</sub>.</span></div>
-          <div class="banner good">✓ <b>Result:</b> every token gets an <b>updated representation</b> that mixes in context from the words it attends to.</div>
+          <div class="formula-box" style="font-size:1.05rem;">Context vector = Σ ( attention weight × information vector )<span class="sub">= Σ<sub>i</sub> α<sub>i</sub> · v<sub>i</sub> &nbsp;with&nbsp; α<sub>i</sub> ≥ 0, Σ α<sub>i</sub> = 1. The "information vector" is the <b>Value V</b>. Same idea as the RNN context vector C<sub>t</sub> = Σ α<sub>t,i</sub>·h<sub>i</sub>.</span></div>
+          <div class="banner good">✓ <b>Attention weights × information (Value) vector, summed → the context vector.</b> That context vector <i>is</i> the token's new, context-aware representation.</div>
         </div>
       </div>
     </section>
@@ -300,6 +300,64 @@
           <div class="card" style="border-top:5px solid var(--accent);"><div class="ico">🧩</div><h3>In plain words</h3><p>"Multiple heads let the model learn several sets of token relationships. Their outputs are combined into one representation passed to the next layer."</p></div>
           <div class="banner good">✓ Concatenate the head outputs → one linear <b>output projection W<sub>O</sub></b> → back to the model dimension.</div>
         </div>
+      </div>
+    </section>
+
+    <section class="slide" data-section="eval" id="sMH">
+      <div class="slide-inner stack">
+        <div class="eyebrow">Architecture · Single-Head vs Multi-Head</div>
+        <h1>One attention, or <span class="glow">many in parallel</span></h1>
+        <div class="visual-box" style="background:var(--surface-canvas);">
+          <svg viewBox="0 0 900 300" role="img" aria-label="Left: single-head attention has one Q,K,V and one scaled dot-product attention. Right: multi-head splits into h sets of Q,K,V run in parallel, concatenated and projected by W_O." style="width:100%;height:auto;font-family:var(--font);">
+            <style>
+              .mhbox{fill:var(--paper-2); stroke:var(--line); stroke-width:1.4;}
+              .mhq{fill:color-mix(in srgb,#B0670C 20%,var(--paper-2)); stroke:#B0670C; stroke-width:1.4;}
+              .mha{fill:color-mix(in srgb,#1E6FA8 18%,var(--paper-2)); stroke:#1E6FA8; stroke-width:1.6;}
+              .mho{fill:color-mix(in srgb,#6B4FA0 20%,var(--paper-2)); stroke:#6B4FA0; stroke-width:1.6;}
+              .mhl{fill:var(--ink); font-size:13px; font-weight:800;}
+              .mhs{fill:var(--ink-soft); font-size:11px; font-weight:600;}
+              .mharrow{stroke:var(--ink-soft); stroke-width:1.6; fill:none;}
+            </style>
+            <!-- divider -->
+            <line x1="450" y1="20" x2="450" y2="280" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="5 6"/>
+            <!-- SINGLE HEAD (left) -->
+            <text class="mhl" x="200" y="34" text-anchor="middle" style="font-size:15px;">Single-Head Attention</text>
+            <rect class="mhbox" x="150" y="238" width="100" height="36" rx="7"/><text class="mhl" x="200" y="261" text-anchor="middle">Input X</text>
+            <rect class="mhq" x="110" y="168" width="60" height="34" rx="6"/><text class="mhl" x="140" y="189" text-anchor="middle">Q</text>
+            <rect class="mhq" x="170" y="168" width="60" height="34" rx="6"/><text class="mhl" x="200" y="189" text-anchor="middle">K</text>
+            <rect class="mhq" x="230" y="168" width="60" height="34" rx="6"/><text class="mhl" x="260" y="189" text-anchor="middle">V</text>
+            <path class="mharrow" d="M200,238 V202"/><polygon points="200,202 195,212 205,212" fill="var(--ink-soft)"/>
+            <rect class="mha" x="120" y="96" width="160" height="40" rx="7"/><text class="mhl" x="200" y="113" text-anchor="middle">Attention</text><text class="mhs" x="200" y="128" text-anchor="middle">softmax(QKᵀ/√dₖ)·V</text>
+            <path class="mharrow" d="M200,168 V136"/><polygon points="200,136 195,146 205,146" fill="var(--ink-soft)"/>
+            <rect class="mho" x="150" y="48" width="100" height="34" rx="7"/><text class="mhl" x="200" y="69" text-anchor="middle">output</text>
+            <path class="mharrow" d="M200,96 V82"/><polygon points="200,82 195,92 205,92" fill="var(--ink-soft)"/>
+            <text class="mhs" x="200" y="292" text-anchor="middle">one set of projections → one attention pattern</text>
+            <!-- MULTI HEAD (right) -->
+            <text class="mhl" x="680" y="34" text-anchor="middle" style="font-size:15px;">Multi-Head Attention (h heads)</text>
+            <rect class="mhbox" x="630" y="238" width="100" height="36" rx="7"/><text class="mhl" x="680" y="261" text-anchor="middle">Input X</text>
+            <!-- three heads -->
+            <g>
+              <rect class="mhq" x="500" y="176" width="100" height="26" rx="5"/><text class="mhs" x="550" y="193" text-anchor="middle" style="font-weight:800;fill:var(--ink);">Q₁ K₁ V₁</text>
+              <rect class="mha" x="505" y="134" width="90" height="34" rx="6"/><text class="mhs" x="550" y="155" text-anchor="middle" style="font-weight:800;fill:var(--ink);">Head 1</text>
+              <path class="mharrow" d="M550,176 V168"/>
+              <rect class="mhq" x="630" y="176" width="100" height="26" rx="5"/><text class="mhs" x="680" y="193" text-anchor="middle" style="font-weight:800;fill:var(--ink);">Q₂ K₂ V₂</text>
+              <rect class="mha" x="635" y="134" width="90" height="34" rx="6"/><text class="mhs" x="680" y="155" text-anchor="middle" style="font-weight:800;fill:var(--ink);">Head 2</text>
+              <path class="mharrow" d="M680,176 V168"/>
+              <rect class="mhq" x="760" y="176" width="100" height="26" rx="5"/><text class="mhs" x="810" y="193" text-anchor="middle" style="font-weight:800;fill:var(--ink);">Q₃ K₃ V₃</text>
+              <rect class="mha" x="765" y="134" width="90" height="34" rx="6"/><text class="mhs" x="810" y="155" text-anchor="middle" style="font-weight:800;fill:var(--ink);">Head 3</text>
+              <path class="mharrow" d="M810,176 V168"/>
+            </g>
+            <!-- X to 3 heads -->
+            <path class="mharrow" d="M680,238 C 680,222 550,218 550,202"/><path class="mharrow" d="M680,238 V202"/><path class="mharrow" d="M680,238 C 680,222 810,218 810,202"/>
+            <!-- heads to concat -->
+            <rect class="mho" x="560" y="86" width="240" height="34" rx="7"/><text class="mhl" x="680" y="107" text-anchor="middle">Concat → W_O</text>
+            <path class="mharrow" d="M550,134 C 550,124 630,126 640,120"/><path class="mharrow" d="M680,134 V120"/><path class="mharrow" d="M810,134 C 810,124 730,126 720,120"/>
+            <rect class="mho" x="630" y="44" width="100" height="32" rx="7"/><text class="mhl" x="680" y="64" text-anchor="middle">output</text>
+            <path class="mharrow" d="M680,86 V76"/><polygon points="680,76 675,86 685,86" fill="var(--ink-soft)"/>
+            <text class="mhs" x="680" y="292" text-anchor="middle">h parallel heads → different patterns → combined</text>
+          </svg>
+        </div>
+        <div class="banner info"><b>Same cost, more views:</b> each of the h heads uses a smaller d<sub>k</sub> = d<sub>model</sub>/h (e.g. 512/8 = 64), so running 8 heads costs about the same as one full-size head — but captures several relationship types at once.</div>
       </div>
     </section>
 
