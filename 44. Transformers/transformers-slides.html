@@ -460,8 +460,54 @@
         <div class="eyebrow">Interactive · Backprop Across the Full Encoder–Decoder (all 3 attentions)</div>
         <h1>Loss → decoder → <span class="glow">cross-attention bridge</span> → encoder</h1>
         <div class="split" style="gap:clamp(16px,3vw,32px); align-items:stretch;">
-          <div class="visual-box" style="flex:1;">
-            <div class="pipe" id="bp"></div>
+          <div class="visual-box" style="flex:1; background:var(--surface-canvas);">
+            <svg id="archSvg" viewBox="0 0 600 600" role="img" aria-label="The Transformer architecture: encoder on the left, decoder on the right, with blocks that light up as backpropagation updates their weights." style="width:100%;height:auto;font-family:var(--font);">
+              <style>
+                #archSvg .ablk{fill:var(--paper-2); stroke:var(--line); stroke-width:1.4; transition:all .25s;}
+                #archSvg .ablk.grad{stroke:var(--bad); stroke-width:3; fill:color-mix(in srgb,var(--bad) 16%,var(--paper-2));}
+                #archSvg .ablk.upd{stroke:var(--good); stroke-width:2.4; fill:color-mix(in srgb,var(--good) 16%,var(--paper-2));}
+                #archSvg .alab{font-size:10.5px; font-weight:700; fill:var(--ink); text-anchor:middle;}
+                #archSvg .asub{font-size:9px; font-weight:600; fill:var(--ink-faint); text-anchor:middle;}
+                #archSvg .acont{fill:none; stroke:var(--line); stroke-width:1.2; stroke-dasharray:4 4;}
+                #archSvg .aflow{stroke:var(--ink-faint); stroke-width:1.4; fill:none;}
+                #archSvg .abridge{stroke:var(--ink-faint); stroke-width:2; fill:none; transition:all .25s;}
+                #archSvg .abridge.glow{stroke:var(--bad); stroke-width:3.4;}
+                #archSvg .head{font-size:11px; font-weight:800; text-anchor:middle;}
+              </style>
+              <text class="head" x="150" y="24" style="fill:var(--c-why);">ENCODER</text>
+              <text class="head" x="438" y="24" style="fill:var(--c-eval);">DECODER</text>
+              <!-- containers -->
+              <rect class="acont" x="58" y="250" width="184" height="232" rx="10"/><text class="asub" x="232" y="246" style="text-anchor:end;">N×</text>
+              <rect class="acont" x="344" y="168" width="188" height="314" rx="10"/><text class="asub" x="522" y="164" style="text-anchor:end;">N×</text>
+              <!-- ENCODER blocks -->
+              <rect id="e-emb" class="ablk" x="75" y="512" width="150" height="30" rx="6"/><text class="alab" x="150" y="531">Input Embedding</text>
+              <circle id="e-pos" class="ablk" cx="150" cy="492" r="12"/><text class="alab" x="150" y="496">+</text><text class="asub" x="252" y="496" style="text-anchor:end;">pos. enc.</text>
+              <rect id="e-attn" class="ablk" x="72" y="408" width="156" height="34" rx="6"/><text class="alab" x="150" y="425">Multi-Head Attn</text><text class="asub" x="150" y="436">#1 self</text>
+              <rect id="e-an1" class="ablk" x="72" y="378" width="156" height="22" rx="5"/><text class="alab" x="150" y="393">Add &amp; Norm</text>
+              <rect id="e-ffn" class="ablk" x="72" y="320" width="156" height="34" rx="6"/><text class="alab" x="150" y="341">Feed Forward</text>
+              <rect id="e-an2" class="ablk" x="72" y="290" width="156" height="22" rx="5"/><text class="alab" x="150" y="305">Add &amp; Norm</text>
+              <!-- DECODER blocks -->
+              <rect id="d-emb" class="ablk" x="352" y="512" width="172" height="30" rx="6"/><text class="alab" x="438" y="531">Output Embedding</text>
+              <circle id="d-pos" class="ablk" cx="438" cy="492" r="12"/><text class="alab" x="438" y="496">+</text>
+              <rect id="d-mattn" class="ablk" x="352" y="430" width="172" height="34" rx="6"/><text class="alab" x="438" y="447">Masked Multi-Head</text><text class="asub" x="438" y="458">#2 self (masked)</text>
+              <rect id="d-an1" class="ablk" x="352" y="404" width="172" height="20" rx="5"/><text class="alab" x="438" y="418">Add &amp; Norm</text>
+              <rect id="d-xattn" class="ablk" x="352" y="352" width="172" height="34" rx="6"/><text class="alab" x="438" y="369">Multi-Head Attn</text><text class="asub" x="438" y="380">#3 cross (K,V ← enc)</text>
+              <rect id="d-an2" class="ablk" x="352" y="326" width="172" height="20" rx="5"/><text class="alab" x="438" y="340">Add &amp; Norm</text>
+              <rect id="d-ffn" class="ablk" x="352" y="274" width="172" height="34" rx="6"/><text class="alab" x="438" y="295">Feed Forward</text>
+              <rect id="d-an3" class="ablk" x="352" y="248" width="172" height="20" rx="5"/><text class="alab" x="438" y="262">Add &amp; Norm</text>
+              <!-- head -->
+              <rect id="d-linear" class="ablk" x="383" y="128" width="110" height="26" rx="6"/><text class="alab" x="438" y="145">Linear</text>
+              <rect id="d-softmax" class="ablk" x="383" y="94" width="110" height="26" rx="6"/><text class="alab" x="438" y="111">Softmax</text>
+              <text id="out" class="alab" x="438" y="64" style="font-size:11px;">Output Probabilities</text>
+              <!-- flow arrows (forward, light) -->
+              <g class="aflow">
+                <path d="M150,512 V504"/><path d="M150,480 V442"/><path d="M150,408 V400"/><path d="M150,378 V354"/><path d="M150,320 V312"/>
+                <path d="M438,512 V504"/><path d="M438,480 V464"/><path d="M438,404 V386"/><path d="M438,352 V346"/><path d="M438,326 V308"/><path d="M438,248 V154"/><path d="M438,128 V120"/><path d="M438,94 V74"/>
+              </g>
+              <!-- cross-attention bridge: encoder output -> decoder cross-attn (K,V) -->
+              <path id="abridge" class="abridge" d="M242,300 H286 V369 H352"/><polygon id="abridgehead" points="352,369 342,364 342,374" fill="var(--ink-faint)"/>
+              <text class="asub" x="292" y="294" style="text-anchor:middle;">K, V</text>
+            </svg>
           </div>
           <div class="stack" style="justify-content:center;">
             <div class="console" style="gap:8px;">
@@ -679,64 +725,50 @@ function renderCA(){
 $$('#caSeg button').forEach(b=>b.addEventListener('click',()=>{ caQ=+b.dataset.q; $$('#caSeg button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); renderCA(); }));
 onEnter['sX2']=renderCA;
 
-/* ================= Backprop across the FULL encoder-decoder ================= */
-// gradients arrive top (loss) -> bottom (encoder embeddings); 3 attentions shown
+/* ===== Backprop on the actual Transformer architecture diagram ===== */
 const BP=[
- {grp:"",      name:"Loss = CrossEntropy(ŷ, y)", role:"scalar error", weight:false,
-   msg:'<b>Step 2 · Loss.</b> Compare prediction ŷ with target y → one number L. Backprop starts from ∂L/∂ŷ.'},
- {grp:"OUT",   name:"Output head  W_head", role:"logits = h·W_head", weight:true,
-   msg:'<b>Output head updates</b> first — ∂L/∂W_head from the prediction error.'},
- {grp:"DEC",   name:"Decoder FFN + Add&Norm", role:"W₁, W₂, γ, β", weight:true,
-   msg:'<b>Decoder FFN</b> and its LayerNorms update.'},
- {grp:"DEC",   name:"Cross-Attention  (#3)", role:"W_Q(dec), W_O · K,V from encoder", weight:true, bridge:true,
-   msg:'<b>Attention #3 — Cross-Attention.</b> Decoder Query projection W_Q and output W_O update. Its Keys &amp; Values came from the <b>encoder</b>, so a gradient path now opens back into the encoder.'},
- {grp:"DEC",   name:"Masked Self-Attention  (#2) + Add&Norm", role:"W_Q, W_K, W_V, W_O", weight:true,
-   msg:'<b>Attention #2 — Decoder masked self-attention.</b> All four decoder self-attn matrices update (masking kept it causal on the forward pass).'},
- {grp:"DEC",   name:"Decoder token embeddings", role:"target IDs → vectors", weight:true,
-   msg:'<b>Decoder embeddings</b> (target language) update.'},
- {grp:"BRIDGE",name:"↘ Gradient flows into the ENCODER", role:"carried by cross-attention K, V", weight:false, bridge:true,
-   msg:'<b>The bridge.</b> Because cross-attention read the encoder output as K and V, the decoder’s loss now flows <b>into the encoder</b>. This is how encoder weights learn from the decoder’s errors.'},
- {grp:"ENC",   name:"Encoder FFN + Add&Norm", role:"W₁, W₂, γ, β", weight:true,
-   msg:'<b>Encoder FFN</b> and its LayerNorms update.'},
- {grp:"ENC",   name:"Encoder Self-Attention  (#1) + Add&Norm", role:"W_Q, W_K, W_V, W_O", weight:true,
-   msg:'<b>Attention #1 — Encoder self-attention.</b> All four encoder self-attn matrices update.'},
- {grp:"ENC",   name:"Encoder token embeddings", role:"source IDs → vectors", weight:true,
-   msg:'<b>Encoder embeddings</b> (source language) update — the bottom of the whole graph.'}
+ {name:"Loss = CrossEntropy(ŷ, y)", weight:false, ids:["d-softmax"],
+   msg:'<b>Step 2 · Loss.</b> Compare ŷ with target y → L. Backprop starts at the top (Softmax / Output Probabilities).'},
+ {name:"Linear (output head)", weight:true, ids:["d-linear"],
+   msg:'<b>Linear output head updates</b> first — ∂L/∂W_head from the prediction error.'},
+ {name:"Decoder Feed Forward + Add&Norm", weight:true, ids:["d-ffn","d-an3"],
+   msg:'<b>Decoder FFN</b> and its Add&amp;Norm update.'},
+ {name:"Cross-Attention #3 + Add&Norm", weight:true, ids:["d-xattn","d-an2"], bridge:true,
+   msg:'<b>Attention #3 — Cross-Attention.</b> Decoder W_Q and W_O update; its K,V came from the encoder, so a gradient path opens back to the encoder (red bridge).'},
+ {name:"Masked Self-Attention #2 + Add&Norm", weight:true, ids:["d-mattn","d-an1"],
+   msg:'<b>Attention #2 — Decoder masked self-attention.</b> W_Q, W_K, W_V, W_O all update.'},
+ {name:"Decoder Embedding", weight:true, ids:["d-emb","d-pos"],
+   msg:'<b>Decoder (target) embeddings</b> update. (Positional encoding is fixed.)'},
+ {name:"↘ Gradient crosses the bridge into the ENCODER", weight:false, ids:[], bridge:true,
+   msg:'<b>The bridge.</b> Because cross-attention read the encoder output as K and V, the decoder’s loss now flows into the encoder — encoder weights learn from decoder errors.'},
+ {name:"Encoder Feed Forward + Add&Norm", weight:true, ids:["e-ffn","e-an2"],
+   msg:'<b>Encoder FFN</b> and its Add&amp;Norm update.'},
+ {name:"Encoder Self-Attention #1 + Add&Norm", weight:true, ids:["e-attn","e-an1"],
+   msg:'<b>Attention #1 — Encoder self-attention.</b> W_Q, W_K, W_V, W_O all update.'},
+ {name:"Encoder Embedding", weight:true, ids:["e-emb","e-pos"],
+   msg:'<b>Encoder (source) embeddings</b> update — the bottom of the whole graph.'}
 ];
-const GRPCOL={OUT:"var(--c-eval)",DEC:"var(--c-eval)",ENC:"var(--c-why)",BRIDGE:"var(--bad)"};
-let bpStage=-1;              // -1 start, 0 forward, 1..N components, N+1 optimizer
 const BP_N=BP.length, BP_LAST=BP.length+1;
+let bpStage=-1;
+const ALL_IDS=["e-emb","e-pos","e-attn","e-an1","e-ffn","e-an2","d-emb","d-pos","d-mattn","d-an1","d-xattn","d-an2","d-ffn","d-an3","d-linear","d-softmax"];
+function bpClear(){ ALL_IDS.forEach(id=>{const el=document.getElementById(id); if(el) el.classList.remove("grad","upd");}); const br=document.getElementById("abridge"); if(br) br.classList.remove("glow"); const bh=document.getElementById("abridgehead"); if(bh) bh.setAttribute("fill","var(--ink-faint)"); }
+function mark(ids,cls){ ids.forEach(id=>{const el=document.getElementById(id); if(el){el.classList.remove("grad","upd"); el.classList.add(cls);}}); }
 function renderBP(){
-  const box=$('#bp'); if(!box) return; box.innerHTML='';
+  if(!document.getElementById("archSvg")) return;
+  bpClear();
   const applied=(bpStage===BP_LAST);
   const reached=(bpStage>=1)?(applied?BP_N-1:bpStage-1):-1;
-  // forward header
-  const fwd=document.createElement('div'); fwd.className='pipe-block'+(bpStage>=0?' on':''); fwd.style.borderStyle='dashed';
-  fwd.innerHTML='<span class="pnum">▲</span><div><div class="pname">Forward pass → prediction ŷ</div><div class="psub">source → ENCODER → DECODER → logits</div></div>'+(bpStage>=0?'<span style="margin-left:auto;color:var(--good);font-weight:800;">done</span>':'');
-  box.appendChild(fwd);
-  BP.forEach((c,i)=>{
-    const el=document.createElement('div');
-    const active=(i===reached && !applied);
-    const hit=(i<=reached);
-    el.className='pipe-block'+(active?' on':'');
-    el.style.opacity=hit?'1':'.42';
-    if(c.bridge && hit) el.style.borderColor='var(--bad)';
-    let badge='';
-    if(c.weight){
-      if(applied||(hit&&i<reached)) badge='<span style="margin-left:auto;color:var(--good);font-weight:800;font-size:.78rem;">✓ '+(applied?'Δw':'∇')+'</span>';
-      else if(active) badge='<span style="margin-left:auto;color:var(--bad);font-weight:800;font-size:.78rem;">∂L/∂w ◀</span>';
-    } else if(hit){ badge='<span style="margin-left:auto;color:var(--bad);font-weight:800;font-size:.78rem;">'+(c.grp==="BRIDGE"?"bridge":"start")+' ◀</span>'; }
-    const tag=c.grp?('<span style="font-size:.6rem;font-weight:800;letter-spacing:.04em;background:'+(GRPCOL[c.grp]||"var(--paper-3)")+';color:#fff;border-radius:4px;padding:1px 5px;margin-right:6px;">'+c.grp+'</span>'):'';
-    el.innerHTML='<span class="pnum" style="'+(c.weight?'':'background:'+(hit?"var(--bad)":"var(--paper-3)")+';color:#fff;')+'">'+(c.weight?'w':(c.grp==="BRIDGE"?'↘':'L'))+'</span><div><div class="pname">'+tag+c.name+'</div><div class="psub">'+c.role+'</div></div>'+badge;
-    box.appendChild(el);
-  });
+  let glow=false;
+  if(applied){ BP.forEach(c=>{ if(c.weight) mark(c.ids,"upd"); }); }
+  else { for(let i=0;i<=reached;i++){ const c=BP[i]; if(c.bridge) glow=true; if(c.weight) mark(c.ids, i<reached?"upd":"grad"); else mark(c.ids,"grad"); } }
+  if(glow && !applied){ const br=document.getElementById("abridge"); if(br) br.classList.add("glow"); const bh=document.getElementById("abridgehead"); if(bh) bh.setAttribute("fill","var(--bad)"); }
   const r=$('#bpReadout');
-  if(bpStage<0) r.innerHTML='Press <b>Next step</b>: forward pass → loss → gradients flow back through the <b>decoder</b>, across the <b>cross-attention bridge</b> into the <b>encoder</b>, updating every weight.';
-  else if(bpStage===0) r.innerHTML='<b>Step 1 · Forward pass.</b> Source tokens go through the ENCODER; target tokens through the DECODER (which reads the encoder via cross-attention) → prediction ŷ. No weights change yet.';
-  else if(applied) r.innerHTML='<b>Optimizer step — every module updates at once.</b> w ← w − η·∂L/∂w for all 3 attentions’ W_Q/W_K/W_V/W_O, both FFNs, all LayerNorms, and both embeddings. (Adam scales each step per-parameter.) Repeat for the next batch.';
+  if(bpStage<0) r.innerHTML='Press <b>Next step</b>: forward pass → loss → gradients flow down the <b>decoder</b>, across the <b>cross-attention bridge</b> into the <b>encoder</b>. Watch each block light up: <span style="color:var(--bad);font-weight:800;">red = receiving ∂L/∂w</span>, <span style="color:var(--good);font-weight:800;">green = updated</span>.';
+  else if(bpStage===0) r.innerHTML='<b>Step 1 · Forward pass.</b> Source → ENCODER; target → DECODER (reads the encoder via cross-attention) → ŷ. No weights change yet.';
+  else if(applied) r.innerHTML='<b>Optimizer step — every block turns green.</b> w ← w − η·∂L/∂w for all 3 attentions (W_Q,W_K,W_V,W_O each), both FFNs, all Add&amp;Norms, and both embeddings. (Adam scales per-parameter.)';
   else r.innerHTML=BP[reached].msg;
   $('#bpStep').disabled=(bpStage>=BP_LAST);
-  $('#bpStep').textContent=(bpStage===BP_LAST-1)?'Apply optimizer ▸':'Next step ▸';
+  $('#bpStep').textContent=(bpStage===BP_LAST-1)?'Apply optimizer ▸':(bpStage<0?'Next step ▸':'Next step ▸');
 }
 $('#bpStep').addEventListener('click',()=>{ if(bpStage<BP_LAST){bpStage++; renderBP();} });
 $('#bpReset').addEventListener('click',()=>{ bpStage=-1; renderBP(); });
