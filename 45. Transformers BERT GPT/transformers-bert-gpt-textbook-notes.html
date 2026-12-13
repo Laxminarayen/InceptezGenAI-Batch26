@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Reference · BERT, GPT &amp; Derived Architectures</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root{ --paper:#F6F0E1; --paper-2:#EDE3CC; --paper-3:#E4D8BC; --ink:#20283A; --ink-soft:#4E5670; --ink-faint:#7C7A63; --line: rgba(32,40,58,.16); --accent:#6B4FA0; --enc:#1E6FA8; --dec:#B0670C; --ed:#1C8C5A; --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  @media (prefers-color-scheme: dark){ :root{ --paper:#161A24; --paper-2:#1E2432; --paper-3:#272E40; --ink:#EFE9DA; --ink-soft:#B9BECC; --ink-faint:#8C8F7E; --line: rgba(239,233,218,.16); --accent:#B49AE0; --enc:#5FA8E0; --dec:#E3A238; --ed:#3FBB7C; } }
+  *{box-sizing:border-box;}
+  body{ margin:0; font-family:var(--font); background:var(--paper); color:var(--ink); -webkit-font-smoothing:antialiased; line-height:1.6; }
+  .wrap{max-width:880px; margin:0 auto; padding:clamp(24px,5vw,56px) clamp(18px,4vw,32px) 80px;}
+  .kicker{font-size:.76rem; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:var(--accent);}
+  h1{font-size:clamp(1.7rem,4vw,2.4rem); font-weight:900; letter-spacing:-0.01em; margin:8px 0 6px;}
+  .subtitle{color:var(--ink-soft); font-size:1rem; margin-bottom:8px;}
+  .pdf-link{display:inline-flex; align-items:center; gap:8px; margin:14px 10px 24px 0; font-size:.9rem; font-weight:700; color:var(--ink); background:var(--paper-2); border:1px solid var(--line); border-radius:999px; padding:9px 18px; text-decoration:none;}
+  .pdf-link:hover{border-color:var(--accent); color:var(--accent);}
+  h2{font-size:1.35rem; font-weight:900; margin:44px 0 14px; padding-top:16px; border-top:1px solid var(--line);}
+  h2:first-of-type{border-top:none; padding-top:0; margin-top:0;}
+  h3{font-size:1.05rem; font-weight:800; margin:22px 0 8px; color:var(--accent);}
+  p{margin:0 0 12px; color:var(--ink-soft);}
+  p b, li b{color:var(--ink);}
+  ul, ol{margin:0 0 14px; padding-left:22px; color:var(--ink-soft);}
+  li{margin-bottom:6px;}
+  .formula{background:var(--paper-2); border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:10px; padding:14px 18px; margin:14px 0; font-weight:700; color:var(--ink); font-size:1rem;}
+  .formula .sub{display:block; font-weight:500; font-size:.86rem; color:var(--ink-faint); margin-top:4px;}
+  table{width:100%; border-collapse:collapse; margin:14px 0 18px; font-size:.88rem;}
+  th, td{padding:8px 10px; text-align:left; border:1px solid var(--line); vertical-align:top;}
+  th{background:var(--paper-2); font-weight:800; font-size:.74rem; text-transform:uppercase; letter-spacing:.03em; color:var(--ink-soft);}
+  .note{background:var(--paper-2); border:1px solid var(--line); border-radius:10px; padding:12px 16px; font-size:.9rem; color:var(--ink-soft); margin:14px 0;}
+  .note b{color:var(--ink);}
+  .warn{border-left:4px solid var(--dec);}
+  .figure{background:var(--paper-2); border:1px solid var(--line); border-radius:14px; padding:18px; margin:18px 0;}
+  .figure svg{width:100%; height:auto; display:block;}
+  .figcap{font-size:.82rem; color:var(--ink-faint); margin-top:10px; text-align:center; font-weight:600;}
+  code{background:var(--paper-2); border-radius:5px; padding:1px 6px; font-size:.92em; font-family:var(--mono);}
+  .svg-label{font:700 13px var(--font); fill:var(--ink);}
+  .svg-sub{font:600 11px var(--font); fill:var(--ink-faint);}
+  .toc{background:var(--paper-2); border:1px solid var(--line); border-radius:12px; padding:14px 20px; margin:18px 0 28px;}
+  .toc a{color:var(--accent); text-decoration:none; font-weight:700; font-size:.9rem;}
+  .toc li{margin-bottom:3px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">Day 45 · Reference Notes · Generative AI</div>
+  <h1>BERT, GPT &amp; Derived Architectures</h1>
+  <p class="subtitle">A reference for the three Transformer families — encoder-only, decoder-only, encoder-decoder — with diagrams of how each is stacked, the model rosters, and a decision guide. Companion to the <a href="classwork-notes.html">classwork notes</a> and <a href="transformers-bert-gpt-slides.html">slide deck</a>.</p>
+  <a class="pdf-link" href="transformers-bert-gpt-slides.html" target="_blank">🖥️ Interactive slide deck</a>
+  <a class="pdf-link" href="classwork-notes.html" target="_blank">📝 Classwork notes</a>
+  <a class="pdf-link" href="Encoder-Decoder-Architectures-Assignment.pdf" target="_blank">📄 Assignment brief</a>
+
+  <div class="toc">
+    <b>Contents</b>
+    <ol>
+      <li><a href="#s1">§1 · From one Transformer to three families</a></li>
+      <li><a href="#s2">§2 · Encoder-only (BERT)</a></li>
+      <li><a href="#s3">§3 · Decoder-only (GPT)</a></li>
+      <li><a href="#s4">§4 · Encoder-decoder (BART, T5, …)</a></li>
+      <li><a href="#s5">§5 · Choosing an architecture</a></li>
+      <li><a href="#s6">§6 · NLP task glossary</a></li>
+    </ol>
+  </div>
+
+  <h2 id="s1">§1 · From one Transformer to three families</h2>
+  <p>The 2017 Transformer was an <b>encoder → decoder</b> for translation: the encoder reads the source, the decoder writes the target while attending back to the encoder. Later work found that for many tasks you only need <b>one half</b> — and that choice defines the family.</p>
+
+  <div class="figure">
+    <svg viewBox="0 0 720 230" role="img" aria-label="The three Transformer families">
+      <!-- Encoder-only -->
+      <rect x="20" y="40" width="200" height="150" rx="12" fill="none" stroke="var(--enc)" stroke-width="2"/>
+      <text x="120" y="30" text-anchor="middle" class="svg-label" fill="var(--enc)">Encoder-only</text>
+      <rect x="55" y="60" width="130" height="26" rx="6" fill="var(--enc)" opacity="0.18" stroke="var(--enc)"/>
+      <rect x="55" y="92" width="130" height="26" rx="6" fill="var(--enc)" opacity="0.18" stroke="var(--enc)"/>
+      <rect x="55" y="124" width="130" height="26" rx="6" fill="var(--enc)" opacity="0.18" stroke="var(--enc)"/>
+      <text x="120" y="110" text-anchor="middle" class="svg-sub">×N encoders</text>
+      <text x="120" y="172" text-anchor="middle" class="svg-sub">BERT · bidirectional</text>
+      <!-- Decoder-only -->
+      <rect x="260" y="40" width="200" height="150" rx="12" fill="none" stroke="var(--dec)" stroke-width="2"/>
+      <text x="360" y="30" text-anchor="middle" class="svg-label" fill="var(--dec)">Decoder-only</text>
+      <rect x="295" y="60" width="130" height="26" rx="6" fill="var(--dec)" opacity="0.18" stroke="var(--dec)"/>
+      <rect x="295" y="92" width="130" height="26" rx="6" fill="var(--dec)" opacity="0.18" stroke="var(--dec)"/>
+      <rect x="295" y="124" width="130" height="26" rx="6" fill="var(--dec)" opacity="0.18" stroke="var(--dec)"/>
+      <text x="360" y="110" text-anchor="middle" class="svg-sub">×N decoders</text>
+      <text x="360" y="172" text-anchor="middle" class="svg-sub">GPT · causal</text>
+      <!-- Encoder-decoder -->
+      <rect x="500" y="40" width="200" height="150" rx="12" fill="none" stroke="var(--ed)" stroke-width="2"/>
+      <text x="600" y="30" text-anchor="middle" class="svg-label" fill="var(--ed)">Encoder-decoder</text>
+      <rect x="520" y="70" width="75" height="100" rx="6" fill="var(--enc)" opacity="0.16" stroke="var(--enc)"/>
+      <rect x="605" y="70" width="75" height="100" rx="6" fill="var(--dec)" opacity="0.16" stroke="var(--dec)"/>
+      <text x="557" y="124" text-anchor="middle" class="svg-sub">enc</text>
+      <text x="642" y="124" text-anchor="middle" class="svg-sub">dec</text>
+      <path d="M595 120 L605 120" stroke="var(--ed)" stroke-width="2" marker-end="url(#ar)"/>
+      <text x="600" y="186" text-anchor="middle" class="svg-sub">BART/T5 · cross-attn</text>
+      <defs><marker id="ar" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="var(--ed)"/></marker></defs>
+    </svg>
+    <div class="figcap">Fig 1 — Keep the encoder, the decoder, or both. Three families, one block.</div>
+  </div>
+
+  <h2 id="s2">§2 · Encoder-only — BERT</h2>
+  <p><b>BERT</b> (Bidirectional Encoder Representations from Transformers) stacks encoder blocks only. Each token attends to <b>all</b> tokens in both directions, producing a context-rich representation. It does not generate text — you attach a small task head (classifier, span predictor) and fine-tune.</p>
+
+  <div class="figure">
+    <svg viewBox="0 0 680 220" role="img" aria-label="BERT bidirectional attention">
+      <text x="340" y="24" text-anchor="middle" class="svg-label" fill="var(--enc)">Bidirectional self-attention (every token sees every token)</text>
+      <g>
+        <!-- tokens -->
+        <rect x="60" y="150" width="90" height="34" rx="7" fill="var(--enc)" opacity="0.15" stroke="var(--enc)"/>
+        <rect x="170" y="150" width="90" height="34" rx="7" fill="var(--enc)" opacity="0.15" stroke="var(--enc)"/>
+        <rect x="280" y="150" width="90" height="34" rx="7" fill="var(--enc)" opacity="0.28" stroke="var(--enc)" stroke-width="2"/>
+        <rect x="390" y="150" width="90" height="34" rx="7" fill="var(--enc)" opacity="0.15" stroke="var(--enc)"/>
+        <rect x="500" y="150" width="90" height="34" rx="7" fill="var(--enc)" opacity="0.15" stroke="var(--enc)"/>
+        <text x="105" y="172" text-anchor="middle" class="svg-sub">the</text>
+        <text x="215" y="172" text-anchor="middle" class="svg-sub">river</text>
+        <text x="325" y="172" text-anchor="middle" class="svg-label" fill="var(--enc)">bank</text>
+        <text x="435" y="172" text-anchor="middle" class="svg-sub">was</text>
+        <text x="545" y="172" text-anchor="middle" class="svg-sub">calm</text>
+        <!-- arrows from all to 'bank' -->
+        <path d="M105 150 Q215 90 320 150" fill="none" stroke="var(--enc)" stroke-width="1.5" opacity="0.7"/>
+        <path d="M215 150 Q270 100 320 150" fill="none" stroke="var(--enc)" stroke-width="1.5" opacity="0.7"/>
+        <path d="M435 150 Q380 100 325 150" fill="none" stroke="var(--enc)" stroke-width="1.5" opacity="0.7"/>
+        <path d="M545 150 Q430 90 328 150" fill="none" stroke="var(--enc)" stroke-width="1.5" opacity="0.7"/>
+      </g>
+      <text x="340" y="205" text-anchor="middle" class="svg-sub">"bank" uses left context ("river") AND right context — disambiguation</text>
+    </svg>
+    <div class="figcap">Fig 2 — BERT reads both directions at once, so each word's meaning uses its full context.</div>
+  </div>
+
+  <p><b>Pretraining:</b> Masked Language Modelling (hide ~15% of tokens, predict them) + Next-Sentence Prediction. <b>Family:</b> RoBERTa (longer/stronger), DistilBERT (small/fast), ALBERT (parameter-sharing), DeBERTa (disentangled attention), ELECTRA (replaced-token detection), ModernBERT (2024, 8k context).</p>
+  <div class="note warn"><b>Common misconception:</b> "BERT can generate text." It cannot — there is no decoder. BERT outputs representations; generation needs a decoder (GPT) or an encoder-decoder.</div>
+
+  <h2 id="s3">§3 · Decoder-only — GPT</h2>
+  <p><b>GPT</b> stacks decoder blocks with <b>causal (masked) self-attention</b>: position <i>i</i> attends only to positions <i>≤ i</i>. It predicts the next token, appends it, and repeats — autoregressive generation.</p>
+
+  <div class="figure">
+    <svg viewBox="0 0 680 210" role="img" aria-label="GPT causal attention">
+      <text x="340" y="24" text-anchor="middle" class="svg-label" fill="var(--dec)">Causal self-attention (each token sees only the past)</text>
+      <g>
+        <rect x="90" y="150" width="90" height="34" rx="7" fill="var(--dec)" opacity="0.15" stroke="var(--dec)"/>
+        <rect x="200" y="150" width="90" height="34" rx="7" fill="var(--dec)" opacity="0.15" stroke="var(--dec)"/>
+        <rect x="310" y="150" width="90" height="34" rx="7" fill="var(--dec)" opacity="0.15" stroke="var(--dec)"/>
+        <rect x="420" y="150" width="90" height="34" rx="7" fill="var(--dec)" opacity="0.28" stroke="var(--dec)" stroke-width="2"/>
+        <rect x="530" y="150" width="90" height="34" rx="7" fill="none" stroke="var(--dec)" stroke-dasharray="4 4" opacity="0.5"/>
+        <text x="135" y="172" text-anchor="middle" class="svg-sub">the</text>
+        <text x="245" y="172" text-anchor="middle" class="svg-sub">cat</text>
+        <text x="355" y="172" text-anchor="middle" class="svg-sub">sat</text>
+        <text x="465" y="172" text-anchor="middle" class="svg-label" fill="var(--dec)">on</text>
+        <text x="575" y="172" text-anchor="middle" class="svg-sub" opacity="0.5">? (future)</text>
+        <path d="M135 150 Q290 95 455 150" fill="none" stroke="var(--dec)" stroke-width="1.5" opacity="0.7"/>
+        <path d="M245 150 Q350 100 455 150" fill="none" stroke="var(--dec)" stroke-width="1.5" opacity="0.7"/>
+        <path d="M355 150 Q405 110 455 150" fill="none" stroke="var(--dec)" stroke-width="1.5" opacity="0.7"/>
+        <line x1="530" y1="140" x2="620" y2="200" stroke="var(--dec)" stroke-width="2" opacity="0.5"/>
+      </g>
+      <text x="340" y="203" text-anchor="middle" class="svg-sub">to predict "on", the model sees "the cat sat" — never the future</text>
+    </svg>
+    <div class="figcap">Fig 3 — GPT masks the future, matching the condition it faces while generating.</div>
+  </div>
+
+  <p><b>Pretraining:</b> next-token prediction. <b>Family:</b> GPT-2/3/4, Llama, Mistral, Mixtral, Qwen, Phi, Code Llama. Today's LLMs are overwhelmingly decoder-only because next-token prediction scales simply and handles any task by prompting.</p>
+
+  <h2 id="s4">§4 · Encoder-decoder — BART, T5, and friends</h2>
+  <p>Keep both halves. The encoder builds a representation of the input; the decoder generates the output while attending back to the encoder via <b>cross-attention</b> (Q from decoder, K and V from encoder).</p>
+
+  <div class="figure">
+    <svg viewBox="0 0 680 230" role="img" aria-label="Encoder-decoder with cross-attention">
+      <rect x="40" y="50" width="240" height="150" rx="12" fill="var(--enc)" opacity="0.08" stroke="var(--enc)" stroke-width="2"/>
+      <rect x="400" y="50" width="240" height="150" rx="12" fill="var(--dec)" opacity="0.08" stroke="var(--dec)" stroke-width="2"/>
+      <text x="160" y="40" text-anchor="middle" class="svg-label" fill="var(--enc)">ENCODER (reads source)</text>
+      <text x="520" y="40" text-anchor="middle" class="svg-label" fill="var(--dec)">DECODER (writes target)</text>
+      <text x="160" y="130" text-anchor="middle" class="svg-sub">"The cat sat"</text>
+      <text x="160" y="150" text-anchor="middle" class="svg-sub">→ memory (K, V)</text>
+      <text x="520" y="120" text-anchor="middle" class="svg-sub">"Le chat ..."</text>
+      <text x="520" y="140" text-anchor="middle" class="svg-sub">query → next token</text>
+      <path d="M280 125 C340 125 345 125 400 125" fill="none" stroke="var(--ed)" stroke-width="2.5" marker-end="url(#ar2)"/>
+      <text x="340" y="112" text-anchor="middle" class="svg-sub" fill="var(--ed)">cross-attention</text>
+      <defs><marker id="ar2" markerWidth="10" markerHeight="10" refX="7" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 Z" fill="var(--ed)"/></marker></defs>
+      <text x="340" y="220" text-anchor="middle" class="svg-sub">decoder query asks: "given what I've written, which source part matters now?"</text>
+    </svg>
+    <div class="figcap">Fig 4 — Cross-attention is the bridge: the writer always consults the reader.</div>
+  </div>
+
+  <table>
+    <thead><tr><th>Model</th><th>Pretraining</th><th>Original paper task</th><th>Best at today</th></tr></thead>
+    <tbody>
+      <tr><td><b>Original Transformer</b></td><td>Supervised</td><td>EN→DE / EN→FR translation</td><td>Machine translation</td></tr>
+      <tr><td><b>BART</b></td><td>Denoising autoencoder</td><td>Reconstruct corrupted text</td><td>Summarization, generation</td></tr>
+      <tr><td><b>T5</b></td><td>Span corruption, text-to-text</td><td>Unified text-to-text</td><td>Any task via a prefix</td></tr>
+      <tr><td><b>FLAN-T5</b></td><td>T5 + instruction tuning</td><td>Instruction following</td><td>Zero-shot instructions</td></tr>
+      <tr><td><b>PEGASUS</b></td><td>Gap-sentence (mask sentences)</td><td>Abstractive summarization</td><td>Summarization</td></tr>
+      <tr><td><b>mBART</b></td><td>Multilingual denoising</td><td>Multilingual translation</td><td>Many-to-many translation</td></tr>
+      <tr><td><b>mT5</b></td><td>Multilingual span corruption</td><td>101-language text-to-text</td><td>Multilingual tasks</td></tr>
+      <tr><td><b>MarianMT</b></td><td>Supervised (OPUS)</td><td>Bilingual translation</td><td>Fast language-pair MT</td></tr>
+      <tr><td><b>LED</b></td><td>Longformer attention</td><td>Long-document seq2seq</td><td>Long docs (16k tokens)</td></tr>
+    </tbody>
+  </table>
+  <div class="note"><b>LED in one line:</b> standard attention is O(n²) in sequence length, so most models truncate at 512–1024 tokens. LED replaces full encoder self-attention with <b>local windowed + global attention</b> and extends position embeddings to 16,384 — reading long reports in a single pass.</div>
+
+  <h2 id="s5">§5 · Choosing an architecture</h2>
+  <p>Decide by asking <b>what the task reads</b> and <b>what it writes</b>:</p>
+  <table>
+    <thead><tr><th>If the task…</th><th>Pick</th><th>Example models</th></tr></thead>
+    <tbody>
+      <tr><td>Understands a text → label / tags / span</td><td><b>Encoder-only</b></td><td>BERT, RoBERTa, DistilBERT</td></tr>
+      <tr><td>Generates open-ended text / chat / code</td><td><b>Decoder-only</b></td><td>GPT, Llama, Mistral</td></tr>
+      <tr><td>Transforms one sequence into another</td><td><b>Encoder-decoder</b></td><td>BART, T5, MarianMT, LED</td></tr>
+    </tbody>
+  </table>
+  <div class="note"><b>Industry split:</b> ~60% take a pretrained checkpoint and fine-tune; 20–30% build/adapt their own; 10–20% just prompt an LLM. Rarely does anyone pretrain from scratch — the value is in choosing the family and the checkpoint.</div>
+
+  <h2 id="s6">§6 · NLP task glossary</h2>
+  <table>
+    <thead><tr><th>Task</th><th>Plain-English meaning</th></tr></thead>
+    <tbody>
+      <tr><td><b>Classification</b></td><td>Put a whole text in a bucket (sentiment, topic, spam).</td></tr>
+      <tr><td><b>NER</b></td><td>Named-Entity Recognition — tag which words are people/places/orgs/dates.</td></tr>
+      <tr><td><b>Extractive QA</b></td><td>Answer by pointing to a span in a passage (copy it out).</td></tr>
+      <tr><td><b>Abstractive summary</b></td><td>Rewrite a document shorter in new words.</td></tr>
+      <tr><td><b>Translation</b></td><td>Map a sentence from one language to another.</td></tr>
+      <tr><td><b>Zero-shot</b></td><td>Do a task with no task-specific fine-tuning, just an instruction.</td></tr>
+      <tr><td><b>Masked LM</b></td><td>Fill in hidden words using both sides of context (BERT pretraining).</td></tr>
+      <tr><td><b>Autoregressive</b></td><td>Generate one token at a time, feeding outputs back in (GPT).</td></tr>
+    </tbody>
+  </table>
+
+  <div class="note"><b>See also:</b> <a href="assignment-code-explanation.html">Assignment code explanation</a> — line-by-line of the pretrained-inference notebook, and <a href="classwork-notes.html">classwork notes</a> for the interview Q&amp;A.</div>
+</div>
+</body>
+</html>

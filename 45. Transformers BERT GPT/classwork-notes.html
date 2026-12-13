@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Classwork Notes · Transformers — BERT, GPT &amp; Derived Architectures</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root{ --paper:#F6F0E1; --paper-2:#EDE3CC; --paper-3:#E4D8BC; --ink:#20283A; --ink-soft:#4E5670; --ink-faint:#7C7A63; --line: rgba(32,40,58,.16); --accent:#6B4FA0; --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  @media (prefers-color-scheme: dark){ :root{ --paper:#161A24; --paper-2:#1E2432; --paper-3:#272E40; --ink:#EFE9DA; --ink-soft:#B9BECC; --ink-faint:#8C8F7E; --line: rgba(239,233,218,.16); --accent:#B49AE0; } }
+  *{box-sizing:border-box;}
+  body{ margin:0; font-family:var(--font); background:var(--paper); color:var(--ink); -webkit-font-smoothing:antialiased; line-height:1.6; }
+  .wrap{max-width:850px; margin:0 auto; padding:clamp(24px,5vw,56px) clamp(18px,4vw,32px) 80px;}
+  .kicker{font-size:.76rem; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:var(--accent);}
+  h1{font-size:clamp(1.7rem,4vw,2.4rem); font-weight:900; letter-spacing:-0.01em; margin:8px 0 6px;}
+  .subtitle{color:var(--ink-soft); font-size:1rem; margin-bottom:8px;}
+  .pdf-link{display:inline-flex; align-items:center; gap:8px; margin:14px 10px 34px 0; font-size:.9rem; font-weight:700; color:var(--ink); background:var(--paper-2); border:1px solid var(--line); border-radius:999px; padding:9px 18px; text-decoration:none;}
+  .pdf-link:hover{border-color:var(--accent); color:var(--accent);}
+  h2{font-size:1.35rem; font-weight:900; margin:44px 0 14px; padding-top:16px; border-top:1px solid var(--line);}
+  h2:first-of-type{border-top:none; padding-top:0; margin-top:0;}
+  h3{font-size:1.05rem; font-weight:800; margin:22px 0 8px; color:var(--accent);}
+  p{margin:0 0 12px; color:var(--ink-soft);}
+  p b, li b{color:var(--ink);}
+  ul, ol{margin:0 0 14px; padding-left:22px; color:var(--ink-soft);}
+  li{margin-bottom:6px;}
+  .formula{background:var(--paper-2); border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:10px; padding:14px 18px; margin:14px 0; font-weight:700; color:var(--ink); font-size:1.02rem;}
+  .formula .sub{display:block; font-weight:500; font-size:.86rem; color:var(--ink-faint); margin-top:4px;}
+  table{width:100%; border-collapse:collapse; margin:14px 0 18px; font-size:.9rem;}
+  th, td{padding:8px 10px; text-align:left; border:1px solid var(--line);}
+  th{background:var(--paper-2); font-weight:800; font-size:.76rem; text-transform:uppercase; letter-spacing:.03em; color:var(--ink-soft);}
+  tr.hl td{background:color-mix(in srgb, var(--accent) 10%, transparent); font-weight:800;}
+  .note{background:var(--paper-2); border:1px solid var(--line); border-radius:10px; padding:12px 16px; font-size:.9rem; color:var(--ink-soft); margin:14px 0;}
+  .note b{color:var(--ink);}
+  .note.q{border-left:4px solid var(--accent);}
+  .agenda{display:flex; flex-wrap:wrap; gap:10px; margin:14px 0 20px;}
+  .agenda span{background:var(--paper-2); border:1px solid var(--line); border-radius:999px; padding:8px 16px; font-size:.86rem; font-weight:700; color:var(--ink);}
+  code{background:var(--paper-2); border-radius:5px; padding:1px 6px; font-size:.92em; font-family:var(--mono);}
+  .qa{background:var(--paper-2); border:1px solid var(--line); border-radius:12px; padding:14px 18px; margin:12px 0;}
+  .qa .q{font-weight:800; color:var(--ink); margin-bottom:4px;}
+  .qa .a{color:var(--ink-soft); font-size:.94rem;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">Day 45 · Classwork Notes · Generative AI</div>
+  <h1>Transformers: BERT, GPT &amp; Derived Architectures</h1>
+  <p class="subtitle">The original Transformer had an encoder and a decoder. Keep one, both, or the other and you get the <b>three families</b> behind every modern model: encoder-only (BERT), decoder-only (GPT), and encoder-decoder (BART, T5, …). This class maps the families, their models, and — the real skill — <b>how to pick the right one</b>. Take-away: <i>what does the task read, and what does it write?</i></p>
+  <a class="pdf-link" href="HandwrittenNotes.pdf" target="_blank">📄 Handwritten notes (PDF)</a>
+  <a class="pdf-link" href="transformers-bert-gpt-slides.html" target="_blank">🖥️ Interactive slide deck</a>
+  <a class="pdf-link" href="Encoder-Decoder-Architectures-Assignment.pdf" target="_blank">📄 Assignment brief (PDF)</a>
+
+  <h2>Agenda</h2>
+  <div class="agenda">
+    <span>Recap: the Transformer block</span>
+    <span>The three families</span>
+    <span>Encoder-only (BERT)</span>
+    <span>Decoder-only (GPT)</span>
+    <span>Encoder-decoder (BART/T5/…)</span>
+    <span>Picking an architecture</span>
+    <span>Industry reality</span>
+    <span>The assignment</span>
+  </div>
+
+  <h2>Part I: Recap — one block, three ways to stack it</h2>
+  <p>Last class we built the Transformer block: embed tokens → add positional encoding → project to <b>Q, K, V</b> → <code>softmax(QKᵀ/√d<sub>k</sub>)·V</code> over several heads → concat + W<sub>O</sub> → <b>Add&amp;Norm</b> → <b>FFN</b> → Add&amp;Norm, stacked N times.</p>
+  <p>The original 2017 Transformer was an <b>encoder → decoder</b> for translation. Everything since is a choice of which half to keep:</p>
+  <div class="formula">Encoder-only · Decoder-only · Encoder-decoder<span class="sub">Same block, wired three ways → three families with different strengths.</span></div>
+  <div class="note"><b>Mental model:</b> Encoder = a <b>reader</b> (understands text). Decoder = a <b>writer</b> (produces text). Encoder-decoder = a <b>reader that briefs a writer</b>.</div>
+
+  <h2>Part II: The three families at a glance</h2>
+  <table>
+    <thead><tr><th>Family</th><th>Reads / writes</th><th>Good at</th><th>Models</th></tr></thead>
+    <tbody>
+      <tr><td><b>Encoder-only</b></td><td>Reads whole input, both directions; no generation</td><td>Understanding: classification, NER, extractive QA</td><td>BERT, RoBERTa, DistilBERT, ALBERT, DeBERTa, ELECTRA, ModernBERT</td></tr>
+      <tr><td><b>Decoder-only</b></td><td>Generates left-to-right (masks the future)</td><td>Generation: chat, code, summaries, QA</td><td>GPT-2/3/4, Llama, Mistral, Mixtral, Qwen, Phi, Code Llama</td></tr>
+      <tr><td><b>Encoder-decoder</b></td><td>Encodes input, decoder generates with cross-attention</td><td>Translation, summarization, long-doc tasks</td><td>Original Transformer, BART, T5, FLAN-T5, PEGASUS, mBART, mT5, MarianMT, LED</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Part III: Encoder-only — BERT</h2>
+  <p><b>BERT = 12 encoder blocks stacked</b> (BERT-base; 24 for large). Every token attends to every other token <b>in both directions at once</b>, so each word's representation uses its full left <i>and</i> right context. BERT outputs <b>representations</b>, not new text.</p>
+  <h3>How it pretrains</h3>
+  <ul>
+    <li><b>Masked Language Modelling (MLM)</b> — hide ~15% of tokens, predict them from both sides.</li>
+    <li><b>Next-Sentence Prediction</b> — does sentence B follow sentence A? (dropped by later variants like RoBERTa).</li>
+  </ul>
+  <div class="note"><b>Why bidirectional matters:</b> "I made a <b>deposit</b> at the <b>bank</b>" vs "I sat on the river <b>bank</b>." BERT uses words on <b>both sides</b> to disambiguate — ideal for understanding tasks.</div>
+  <h3>The BERT family</h3>
+  <table>
+    <thead><tr><th>Model</th><th>What changed vs BERT</th></tr></thead>
+    <tbody>
+      <tr><td><b>RoBERTa</b></td><td>Trained longer, more data, dynamic masking, dropped NSP → stronger.</td></tr>
+      <tr><td><b>DistilBERT</b></td><td>Distilled: ~40% smaller, ~60% faster, ~97% of accuracy. Production favourite.</td></tr>
+      <tr><td><b>ALBERT</b></td><td>Parameter sharing + factorized embeddings → far fewer parameters.</td></tr>
+      <tr><td><b>DeBERTa</b></td><td>Disentangled attention + better position encoding → top benchmarks.</td></tr>
+      <tr><td><b>ELECTRA</b></td><td>Replaced-token detection instead of masking → more sample-efficient.</td></tr>
+      <tr><td><b>ModernBERT</b></td><td>2024 refresh: 8k context, faster, modern recipe.</td></tr>
+    </tbody>
+  </table>
+  <div class="note q"><b>Use BERT for:</b> sentiment / topic classification, NER, extractive QA, retrieval / embeddings. <b>Don't use it for</b> free-form generation — there's no decoder to write a sequence.</div>
+
+  <h2>Part IV: Decoder-only — GPT</h2>
+  <p><b>GPT = decoder blocks stacked</b>, with <b>masked (causal) self-attention</b>: token <i>i</i> can only see tokens <i>≤ i</i>. It predicts the next token, appends it, and repeats — <b>autoregressive</b> generation. The prompt and the output live in the <b>same stream</b>; there's no separate encoder.</p>
+  <h3>How it pretrains</h3>
+  <ul><li><b>Next-token prediction</b> on huge corpora — learn to continue text.</li></ul>
+  <div class="note"><b>Why mask the future?</b> At generation time the future doesn't exist yet. Masking during training forces the model to predict from <b>only the past</b> — exactly the condition it faces while writing.</div>
+  <p>Today's LLMs are almost all decoder-only: <b>GPT-2 → GPT-3 → GPT-4</b>, plus Llama, Mistral, Mixtral, Qwen, Phi, Code Llama.</p>
+  <div class="note q"><b>Use GPT for:</b> chat, open-ended generation, code, abstractive summaries, zero/few-shot tasks via prompting.</div>
+
+  <h2>Part V: Encoder-decoder — the seq2seq family</h2>
+  <p>Keep <b>both</b> halves. The encoder reads the whole input into representations; the decoder generates the output, using <b>cross-attention</b> to look back at the encoder at every step (Q from decoder, <b>K and V from the encoder</b>). Ideal when input and output are <b>different sequences</b>.</p>
+  <div class="formula" style="font-size:.98rem;">source → ENCODER → memory<br/>target ← DECODER ← cross-attention(memory)<span class="sub">The writer always consults the reader.</span></div>
+  <h3>The nine models in your assignment</h3>
+  <table>
+    <thead><tr><th>Model</th><th>Pretraining idea</th><th>Best at</th></tr></thead>
+    <tbody>
+      <tr><td><b>Original Transformer</b></td><td>Supervised translation (2017 paper)</td><td>Machine translation</td></tr>
+      <tr><td><b>BART</b></td><td>Denoising — corrupt text, reconstruct it</td><td>Summarization, generation</td></tr>
+      <tr><td><b>T5</b></td><td>Text-to-text — every task is text in → text out</td><td>Any task via a prefix</td></tr>
+      <tr><td><b>FLAN-T5</b></td><td>T5 + instruction fine-tuning on 1000s of tasks</td><td>Zero-shot instructions</td></tr>
+      <tr><td><b>PEGASUS</b></td><td>Mask whole sentences, predict them</td><td>Abstractive summarization</td></tr>
+      <tr><td><b>mBART</b></td><td>Multilingual denoising</td><td>Many-to-many translation</td></tr>
+      <tr><td><b>mT5</b></td><td>Multilingual T5 (101 languages)</td><td>Multilingual text-to-text</td></tr>
+      <tr><td><b>MarianMT</b></td><td>Efficient bilingual translation (OPUS)</td><td>Fast language-pair translation</td></tr>
+      <tr><td><b>LED</b></td><td>Longformer attention (windows + global tokens)</td><td>Long documents (up to 16k tokens)</td></tr>
+    </tbody>
+  </table>
+  <div class="note"><b>Key insight:</b> these models mostly share the <b>same shape</b> and differ in their <b>pretraining objective</b>. That's why the assignment notebook can run them all with one <code>AutoModelForSeq2SeqLM</code> helper.</div>
+
+  <h2>Part VI: Picking an architecture</h2>
+  <p>Ask two questions: <b>What does the task read? What does it write?</b></p>
+  <table>
+    <thead><tr><th>Task</th><th>Family</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>Sentiment / topic of a review</td><td class="hl"><b>Encoder</b></td><td>Understand a whole text → one label.</td></tr>
+      <tr><td>Extract names (NER)</td><td class="hl"><b>Encoder</b></td><td>A tag per token needs bidirectional context.</td></tr>
+      <tr><td>Chatbot / code autocomplete</td><td class="hl"><b>Decoder</b></td><td>Open-ended next-token generation.</td></tr>
+      <tr><td>Translate EN→FR</td><td class="hl"><b>Encoder-decoder</b></td><td>Different input and output sequences.</td></tr>
+      <tr><td>Summarize a 40-page report</td><td class="hl"><b>Encoder-decoder</b></td><td>Read long input (LED), write a new shorter output.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Part VII: Industry reality</h2>
+  <p>You'll almost never pretrain a Transformer from scratch — it costs millions. The work splits roughly:</p>
+  <ul>
+    <li><b>~60%</b> — take a pretrained checkpoint and <b>fine-tune</b> it on your data.</li>
+    <li><b>20–30%</b> — build or adapt your own model/head on top.</li>
+    <li><b>10–20%</b> — just <b>prompt an LLM</b> (zero/few-shot).</li>
+  </ul>
+  <div class="note"><b>The skill that pays:</b> knowing which family fits the problem, grabbing the right pretrained checkpoint, and fine-tuning or prompting it — exactly what today's assignment rehearses.</div>
+
+  <h2>Part VIII: The assignment (daily task)</h2>
+  <p>Use an AI model (ChatGPT / Gemini / Claude) as a <b>research assistant</b> to study the three families, then:</p>
+  <ol>
+    <li><b>Run the notebook</b> — inference on pretrained checkpoints for the 9 encoder-decoder models (+ a few encoder-only / decoder-only), with <b>real input and real decoded output</b> — no training, no random tensors.</li>
+    <li><b>Comparative table</b> — one row per model: family, layers/params, pretraining objective, original paper task, what it's best at today.</li>
+    <li><b>Article (600–900 words)</b> — explain the three families and <b>when to pick which</b>, for a teammate new to NLP.</li>
+    <li><b>NLP-task glossary</b> — define every task name you use, in plain English.</li>
+  </ol>
+  <div class="note"><b>Files:</b> brief + refined industry prompt in <code>Encoder-Decoder-Architectures-Assignment.pdf</code>; starter notebook <code>Encoder_DecoderArchitecturesAssignment.ipynb</code>. Line-by-line walkthrough: <a href="assignment-code-explanation.html">Code Explanation</a>.</div>
+
+  <h2 id="interview">📌 Interview Notes — BERT, GPT &amp; the families</h2>
+  <div class="qa"><div class="q">1. Encoder-only vs decoder-only vs encoder-decoder?</div><div class="a">Encoder-only (BERT): bidirectional, understands, no generation. Decoder-only (GPT): causal, generates left-to-right. Encoder-decoder (BART/T5): reads input, generates output via cross-attention.</div></div>
+  <div class="qa"><div class="q">2. Why is BERT bidirectional but GPT is not?</div><div class="a">BERT pretrains with masked LM (fill in blanks using both sides). GPT pretrains with next-token prediction, so it must only see the past — the future is masked.</div></div>
+  <div class="qa"><div class="q">3. How does BERT pretrain?</div><div class="a">Masked Language Modelling (predict hidden tokens) + Next-Sentence Prediction. RoBERTa drops NSP and trains longer.</div></div>
+  <div class="qa"><div class="q">4. What is cross-attention and where is it used?</div><div class="a">In the encoder-decoder: the decoder's query attends to the encoder's keys and values, so generation is conditioned on the input. It's the third of the three attention uses.</div></div>
+  <div class="qa"><div class="q">5. Why are most LLMs decoder-only?</div><div class="a">Next-token prediction scales simply, handles any task by prompting, and a single stack generates — no need for a separate encoder for most generative use cases.</div></div>
+  <div class="qa"><div class="q">6. BART vs T5 vs PEGASUS?</div><div class="a">All encoder-decoder. BART = denoising autoencoder (good summarizer). T5 = text-to-text, every task via a prefix. PEGASUS = sentence-masking objective tuned for summarization.</div></div>
+  <div class="qa"><div class="q">7. What is FLAN-T5?</div><div class="a">T5 further fine-tuned on thousands of instructions, giving strong zero-shot instruction following.</div></div>
+  <div class="qa"><div class="q">8. How does LED handle long documents?</div><div class="a">Longformer attention: local windowed attention + global attention on selected tokens, with position embeddings extended to 16,384 — avoids the O(n²) blow-up of full attention.</div></div>
+  <div class="qa"><div class="q">9. DistilBERT — what and why?</div><div class="a">A distilled BERT: ~40% smaller, ~60% faster, ~97% of accuracy. Used when latency/cost matter.</div></div>
+  <div class="qa"><div class="q">10. Zero-shot classification — what does it mean?</div><div class="a">Classify without fine-tuning on that task — the model follows an instruction in the prompt (e.g. FLAN-T5 labelling sentiment it was never trained to label).</div></div>
+  <div class="qa"><div class="q">11. How do you pick an architecture for a new task?</div><div class="a">Ask what it reads and what it writes. Understand text → encoder. Generate/chat → decoder. Transform input→output → encoder-decoder.</div></div>
+  <div class="qa"><div class="q">12. Why fine-tune instead of train from scratch?</div><div class="a">Pretraining costs millions and needs huge data. Fine-tuning a pretrained checkpoint reuses learned language knowledge for a fraction of the cost — ~60% of industry work.</div></div>
+
+  <div class="note"><b>Full reference with diagrams:</b> see <a href="transformers-bert-gpt-textbook-notes.html">BERT, GPT &amp; Derived Architectures — Reference Notes</a> and the <a href="transformers-bert-gpt-slides.html">interactive deck</a>.</div>
+  <div class="note"><b>Next:</b> fine-tuning, prompting, and the modern LLM stack (RAG, agents).</div>
+</div>
+</body>
+</html>

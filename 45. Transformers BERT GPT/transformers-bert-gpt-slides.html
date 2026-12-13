@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Transformers: BERT, GPT & Derived Architectures</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root{
+    --paper:#F6F0E1; --paper-2:#EDE3CC; --paper-3:#E4D8BC;
+    --ink:#20283A; --ink-soft:#4E5670; --ink-faint:#7C7A63;
+    --line: rgba(32,40,58,.14); --surface-canvas:#FBF7EC;
+    --c-why:#3B6E63; --c-concept:#B0670C; --c-mech:#1E6FA8; --c-eval:#6B4FA0;
+    --good:#1C8C5A; --warn:#B0670C; --bad:#C23B3B;
+    --accent: var(--c-why);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    --shadow: 0 10px 30px -12px rgba(32,40,58,.25);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --paper:#161A24; --paper-2:#1E2432; --paper-3:#272E40; --ink:#EFE9DA; --ink-soft:#B9BECC; --ink-faint:#8C8F7E; --line: rgba(239,233,218,.14); --surface-canvas:#10131C; --c-why:#79C0AE; --c-concept:#E3A238; --c-mech:#5FA8E0; --c-eval:#B49AE0; --good:#3FBB7C; --warn:#E3A238; --bad:#E36868; --shadow: 0 10px 30px -12px rgba(0,0,0,.6); }
+  }
+  :root[data-theme="dark"]{ --paper:#161A24; --paper-2:#1E2432; --paper-3:#272E40; --ink:#EFE9DA; --ink-soft:#B9BECC; --ink-faint:#8C8F7E; --line: rgba(239,233,218,.14); --surface-canvas:#10131C; --c-why:#79C0AE; --c-concept:#E3A238; --c-mech:#5FA8E0; --c-eval:#B49AE0; --good:#3FBB7C; --warn:#E3A238; --bad:#E36868; --shadow: 0 10px 30px -12px rgba(0,0,0,.6); }
+  :root[data-theme="light"]{ --paper:#F6F0E1; --paper-2:#EDE3CC; --paper-3:#E4D8BC; --ink:#20283A; --ink-soft:#4E5670; --ink-faint:#7C7A63; --line: rgba(32,40,58,.14); --surface-canvas:#FBF7EC; --c-why:#3B6E63; --c-concept:#B0670C; --c-mech:#1E6FA8; --c-eval:#6B4FA0; --good:#1C8C5A; --warn:#B0670C; --bad:#C23B3B; --shadow: 0 10px 30px -12px rgba(32,40,58,.25); }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{ margin:0; font-family:var(--font); background:var(--paper); color:var(--ink); overflow:hidden; -webkit-font-smoothing:antialiased; }
+  body[data-section="why"]{--accent:var(--c-why);}
+  body[data-section="concept"]{--accent:var(--c-concept);}
+  body[data-section="mech"]{--accent:var(--c-mech);}
+  body[data-section="eval"]{--accent:var(--c-eval);}
+  h1,h2,h3,p{margin:0;}
+  h1,h2,h3{text-wrap:balance; letter-spacing:-0.01em;}
+  ::selection{background:var(--accent); color:#fff;}
+  .eyebrow{font-size:.74rem; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:var(--accent);}
+  .slide h1{font-size:clamp(1.6rem,3vw,2.7rem); font-weight:800; color:var(--ink);}
+  .body-text{font-size:clamp(1rem,1.2vw,1.18rem); font-weight:500; line-height:1.6; color:var(--ink-soft);}
+  .body-text b{color:var(--ink); font-weight:800;}
+  .tabular{font-variant-numeric:tabular-nums;}
+  .chrome-top{position:fixed; top:0; left:0; right:0; height:52px; z-index:50; display:flex; align-items:center; justify-content:space-between; padding:0 20px; pointer-events:none;}
+  .chrome-top > *{pointer-events:auto;}
+  .hour-badge{font-size:.72rem; font-weight:800; letter-spacing:.12em; color:var(--ink-faint); background:var(--paper-2); border:1px solid var(--line); padding:6px 12px; border-radius:999px;}
+  .chapter-chip{display:flex; align-items:center; gap:8px; font-size:.78rem; font-weight:700; color:var(--ink-soft); background:var(--paper-2); border:1px solid var(--line); padding:6px 14px 6px 8px; border-radius:999px;}
+  .chapter-chip .num{display:inline-flex; align-items:center; justify-content:center; width:20px;height:20px; border-radius:50%; background:var(--accent); color:#fff; font-size:.68rem; font-weight:800;}
+  .icon-btn{width:36px;height:36px; border-radius:50%; border:1px solid var(--line); background:var(--paper-2); color:var(--ink); font-size:1rem; cursor:pointer; display:flex; align-items:center; justify-content:center;}
+  .icon-btn:hover{background:var(--paper-3);}
+  .deck{position:absolute; inset:0; top:52px; bottom:64px;}
+  .slide{position:absolute; inset:0; display:none; flex-direction:column; padding:clamp(18px,3vw,40px) clamp(24px,5vw,72px); overflow:auto;}
+  .slide.active{display:flex;}
+  .slide-inner{display:flex; flex-direction:column; gap:clamp(12px,1.7vh,18px); max-width:1360px; width:100%; margin:0 auto; flex:1; min-height:0;}
+  .chrome-bottom{position:fixed; left:0; right:0; bottom:0; height:64px; z-index:50; display:flex; align-items:center; gap:14px; padding:0 clamp(14px,3vw,32px); background:linear-gradient(0deg, var(--paper) 60%, transparent);}
+  .nav-btn{width:40px;height:40px;border-radius:50%; border:1px solid var(--line); background:var(--paper-2); color:var(--ink); font-size:1.2rem; cursor:pointer; flex:none; display:flex; align-items:center; justify-content:center;}
+  .nav-btn:hover:not(:disabled){background:var(--accent); color:#fff; border-color:transparent;}
+  .nav-btn:disabled{opacity:.35; cursor:default;}
+  .progress{flex:1; display:flex; align-items:center; gap:5px; overflow-x:auto; scrollbar-width:none;}
+  .progress::-webkit-scrollbar{display:none;}
+  .dot{width:9px;height:9px;border-radius:50%; background:var(--paper-3); border:none; cursor:pointer; flex:none; transition:transform .15s ease;}
+  .dot.gap{width:14px; height:2px; border-radius:1px; background:transparent; cursor:default;}
+  .dot.active{transform:scale(1.5);}
+  .slide-counter{font-size:.8rem; font-weight:700; color:var(--ink-faint); flex:none; white-space:nowrap;}
+  .split{display:grid; grid-template-columns:1.05fr 1.35fr; gap:clamp(20px,4vw,52px); align-items:center; flex:1; min-height:0;}
+  @media (max-width:920px){ .split{grid-template-columns:1fr; overflow:auto;} }
+  .stack{display:flex; flex-direction:column; gap:12px; min-height:0;}
+  .center-col{display:flex; flex-direction:column; align-items:center; text-align:center; justify-content:center; gap:16px; flex:1;}
+  .visual-box{background:var(--surface-canvas); border:1px solid var(--line); border-radius:22px; padding:18px; box-shadow:var(--shadow); min-height:0; display:flex; flex-direction:column; gap:12px;}
+  .vocab-card{border-left:5px solid var(--accent); background:var(--paper-2); border-radius:14px; padding:12px 18px; display:flex; flex-direction:column; gap:4px;}
+  .vocab-term{font-size:1rem; font-weight:900; letter-spacing:.04em; color:var(--accent);}
+  .vocab-def{font-size:1rem; color:var(--ink); font-weight:600; line-height:1.4;}
+  .console{display:flex; flex-wrap:wrap; gap:10px 14px; align-items:center; background:var(--paper-2); border:1px solid var(--line); border-radius:18px; padding:12px 16px;}
+  .field{display:flex; flex-direction:column; gap:6px;}
+  .field label{font-size:.76rem; font-weight:800; color:var(--ink-soft);}
+  .seg{display:flex; gap:6px; flex-wrap:wrap;}
+  .seg button{font:inherit; font-size:.8rem; font-weight:700; color:var(--ink); background:var(--paper-3); border:1px solid var(--line); border-radius:999px; padding:6px 12px; cursor:pointer;}
+  .seg button.on{background:var(--accent); color:#fff; border-color:transparent;}
+  .ctrl-btn{font:inherit; font-size:.82rem; font-weight:800; color:#fff; background:var(--accent); border:none; border-radius:999px; padding:8px 16px; cursor:pointer;}
+  .ctrl-btn.ghost{background:var(--paper-3); color:var(--ink); border:1px solid var(--line);}
+  .ctrl-btn:disabled{opacity:.4; cursor:default;}
+  .stat-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:10px;}
+  .stat-tile{background:var(--paper-2); border:1px solid var(--line); border-radius:14px; padding:12px 14px;}
+  .stat-tile .label{font-size:.7rem; font-weight:800; color:var(--ink-faint); letter-spacing:.05em; text-transform:uppercase;}
+  .stat-tile .value{font-size:1.15rem; font-weight:900; color:var(--ink); font-variant-numeric:tabular-nums;}
+  .stat-tile.accent .value{color:var(--accent);}
+  .card{background:var(--paper-2); border:1px solid var(--line); border-radius:18px; padding:16px 18px;}
+  .card-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:14px;}
+  .card.sm{padding:12px 14px;}
+  .card .ico{font-size:1.5rem;}
+  .card h3{font-size:.98rem; margin-top:6px;}
+  .card p{font-size:.88rem; color:var(--ink-soft); margin-top:4px; line-height:1.45;}
+  .card.sm h3{font-size:.88rem;} .card.sm p{font-size:.78rem;}
+  .banner{border-radius:14px; padding:12px 16px; font-weight:800; font-size:.9rem; display:block;}
+  .banner.warn{background:color-mix(in srgb, var(--warn) 18%, var(--paper-2)); color:var(--warn);}
+  .banner.good{background:color-mix(in srgb, var(--good) 18%, var(--paper-2)); color:var(--good);}
+  .banner.bad{background:color-mix(in srgb, var(--bad) 18%, var(--paper-2)); color:var(--bad);}
+  .banner.info{background:var(--paper-3); color:var(--ink); font-weight:600; align-items:flex-start;}
+  .roadmap{display:grid; grid-template-columns:repeat(4,1fr); gap:14px;}
+  .roadmap .stop{background:var(--paper-2); border-radius:18px; padding:16px 10px; text-align:center; border-top:5px solid var(--stop-color, var(--accent));}
+  .roadmap .stop .ico{font-size:2rem;}
+  .roadmap .stop .t{font-size:.8rem; font-weight:800; margin-top:6px;}
+  @media (max-width:920px){ .roadmap{grid-template-columns:repeat(2,1fr);} }
+  .kicker-big{font-size:clamp(2rem,5.2vw,3.6rem); font-weight:900; letter-spacing:-0.02em;}
+  .glow{color:var(--accent);}
+  .formula-box{background:var(--paper-2); border:1px solid var(--line); border-left:5px solid var(--accent); border-radius:14px; padding:14px 18px; font-size:clamp(1rem,1.4vw,1.25rem); font-weight:800; color:var(--ink);}
+  .formula-box .sub{display:block; font-size:.84rem; font-weight:500; color:var(--ink-faint); margin-top:6px;}
+  .footnote{font-size:.82rem; color:var(--ink-faint); font-weight:600;}
+  /* attention simulator */
+  .tok-row{display:flex; flex-wrap:wrap; gap:7px; justify-content:center;}
+  .tok{padding:7px 11px; border-radius:9px; font-weight:800; font-size:.92rem; border:1px solid var(--line); background:var(--paper-3); color:var(--ink);}
+  .tok.query{outline:3px solid var(--accent); outline-offset:2px;}
+  .att-grid{display:grid; grid-template-columns:96px 1fr 110px 48px; gap:6px 10px; align-items:center; font-size:.82rem; font-weight:700;}
+  .att-grid .tname{text-align:right; color:var(--ink);}
+  .att-grid .track{height:18px; background:var(--paper-3); border-radius:6px; overflow:hidden; position:relative;}
+  .att-grid .fill{height:100%; background:var(--accent); border-radius:6px; width:0; transition:width .5s ease;}
+  .att-grid .num{font-variant-numeric:tabular-nums; color:var(--ink-soft);}
+  .att-grid .vhint{font-size:.72rem; color:var(--ink-faint);}
+  /* pipeline */
+  .pipe{display:flex; flex-direction:column; gap:7px;}
+  .pipe-block{display:flex; align-items:center; gap:12px; border:1.5px solid var(--line); border-radius:12px; padding:9px 14px; background:var(--paper-2); opacity:.5; transition:all .25s;}
+  .pipe-block.on{opacity:1; border-color:var(--accent); background:color-mix(in srgb,var(--accent) 12%, var(--paper-2));}
+  .pipe-block .pnum{width:26px;height:26px;border-radius:50%; background:var(--paper-3); color:var(--ink-soft); font-weight:800; font-size:.8rem; display:flex; align-items:center; justify-content:center; flex:none;}
+  .pipe-block.on .pnum{background:var(--accent); color:#fff;}
+  .pipe-block .pname{font-weight:800; font-size:.92rem;}
+  .pipe-block .psub{font-size:.78rem; color:var(--ink-faint); font-weight:600;}
+  /* heads */
+  .heads{display:grid; grid-template-columns:repeat(3,1fr); gap:12px;}
+  @media (max-width:760px){ .heads{grid-template-columns:1fr;} }
+  .head-col{border:1px solid var(--line); border-radius:12px; padding:10px; background:var(--paper-2);}
+  .head-col h4{margin:0 0 6px; font-size:.82rem; color:var(--accent); font-weight:800;}
+  .head-bar{display:flex; align-items:center; gap:6px; font-size:.74rem; margin-bottom:3px;}
+  .head-bar .hb-t{width:58px; text-align:right; color:var(--ink-soft); font-weight:700;}
+  .head-bar .hb-k{flex:1; height:12px; background:var(--paper-3); border-radius:4px; overflow:hidden;}
+  .head-bar .hb-f{height:100%; background:var(--accent); border-radius:4px;}
+  pre{background:#10141c; color:#dfe6f2; border-radius:12px; padding:13px 15px; overflow-x:auto; font-size:.8rem; line-height:1.5; font-family:ui-monospace,Menlo,monospace; margin:0;}
+  pre .cmt{color:#7f8aa0;} pre .hl{color:#82aaff;}
+  @media (prefers-reduced-motion: reduce){ *{transition:none !important; animation:none !important;} }
+</style>
+</head>
+<body data-section="why">
+  <div class="chrome-top">
+    <div style="display:flex; align-items:center; gap:10px;">
+      <div class="hour-badge">BERT · GPT · DERIVED</div>
+      <div class="chapter-chip" id="chapterChip" style="display:none;"><span class="num" id="chapterNum">1</span><span id="chapterLabel">—</span></div>
+    </div>
+    <button class="icon-btn" id="themeToggle" title="Toggle light / dark">🌗</button>
+  </div>
+
+  <main class="deck" id="deck">
+
+    <!-- TITLE -->
+    <section class="slide" data-section="why" id="s0">
+      <div class="slide-inner center-col">
+        <div class="eyebrow">Generative AI · Class 45</div>
+        <h1 class="kicker-big">One Block, <span class="glow">Three Families</span></h1>
+        <p class="body-text" style="max-width:900px;">Last class we built the Transformer block from attention. Today we split it into the <b>three families that power every modern LLM</b>: <b>encoder-only</b> (BERT), <b>decoder-only</b> (GPT), and <b>encoder-decoder</b> (BART, T5, …). We'll see what each reads, what each is good at, and <b>how to pick the right one</b> — then run pretrained checkpoints in the assignment notebook.</p>
+        <div class="roadmap" style="width:100%; margin-top:6px;">
+          <div class="stop" style="--stop-color:var(--c-why);"><div class="ico">🧱</div><div class="t">1 · Recap &amp; the split</div></div>
+          <div class="stop" style="--stop-color:var(--c-concept);"><div class="ico">📖</div><div class="t">2 · Encoder = BERT</div></div>
+          <div class="stop" style="--stop-color:var(--c-mech);"><div class="ico">✍️</div><div class="t">3 · Decoder = GPT</div></div>
+          <div class="stop" style="--stop-color:var(--c-eval);"><div class="ico">🔀</div><div class="t">4 · Enc–Dec &amp; industry</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 1 — WHY / RECAP -->
+    <section class="slide" data-section="why" id="sW1">
+      <div class="slide-inner split">
+        <div class="stack">
+          <div class="eyebrow">Recap · 60 seconds</div>
+          <h1>The Transformer block, in one breath</h1>
+          <p class="body-text">Embed tokens → add <b>positional encoding</b> → project to <b>Q, K, V</b> → <b>softmax(QKᵀ/√d<sub>k</sub>)·V</b> over several <b>heads</b> → concat + W<sub>O</sub> → <b>Add&amp;Norm</b> → <b>FFN</b> → Add&amp;Norm. Stack it N times. No recurrence, fully parallel.</p>
+          <div class="banner info"><b>Key idea for today:</b> that same block can be stacked three different ways — and each way makes a different kind of model.</div>
+        </div>
+        <div class="visual-box">
+          <div class="formula-box">Attention(Q,K,V) = softmax( Q·Kᵀ / √d<sub>k</sub> ) · V<span class="sub">Q = what I'm looking for · K = how things are matched · V = the content combined. All learned projections of the input.</span></div>
+          <div class="card"><h3>Three attention uses</h3><p>① Encoder <b>self-attention</b> (bidirectional) · ② Decoder <b>masked self-attention</b> (can't see the future) · ③ <b>Cross-attention</b> (Q from decoder, K&amp;V from encoder).</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" data-section="why" id="sW2">
+      <div class="slide-inner stack">
+        <div class="eyebrow">The split</div>
+        <h1>The original Transformer had two halves — keep one, both, or the other</h1>
+        <div class="card-grid" style="margin-top:4px;">
+          <div class="card" style="border-top:4px solid var(--c-concept);"><div class="ico">📖</div><h3>Encoder-only</h3><p>Keep the <b>encoder stack</b>. Reads the <b>whole input at once, bidirectionally</b>. Great at <b>understanding</b>: classification, NER, extractive QA. <b>→ BERT family.</b></p></div>
+          <div class="card" style="border-top:4px solid var(--c-mech);"><div class="ico">✍️</div><h3>Decoder-only</h3><p>Keep the <b>decoder stack</b>. Generates <b>left-to-right</b>, masks the future. Great at <b>generating</b>: chat, code, summaries. <b>→ GPT family.</b></p></div>
+          <div class="card" style="border-top:4px solid var(--c-eval);"><div class="ico">🔀</div><h3>Encoder-decoder</h3><p>Keep <b>both</b>. Encode the input, then generate with <b>cross-attention</b>. Great at <b>input→output</b> tasks: translation, summarization. <b>→ BART, T5, …</b></p></div>
+        </div>
+        <div class="banner good" style="margin-top:8px;"><b>Mental model:</b> Encoder = a <b>reader</b> (understands). Decoder = a <b>writer</b> (produces). Encoder-decoder = a <b>reader that briefs a writer</b>.</div>
+      </div>
+    </section>
+
+    <!-- SECTION 2 — ENCODER / BERT -->
+    <section class="slide" data-section="concept" id="sC1">
+      <div class="slide-inner split">
+        <div class="stack">
+          <div class="eyebrow">Family 1 · Encoder-only</div>
+          <h1>BERT — a stack of encoders that <span class="glow">understands</span> text</h1>
+          <p class="body-text"><b>BERT = 12 encoder blocks stacked</b> (BERT-base; 24 for large). Every token attends to <b>every other token in both directions</b> at once — so each word's representation is shaped by its full left <i>and</i> right context.</p>
+          <ul class="body-text" style="font-size:1rem; margin:0; padding-left:20px;">
+            <li><b>Pretraining:</b> Masked Language Modelling — hide 15% of tokens, predict them. Plus Next-Sentence Prediction.</li>
+            <li><b>No generation</b> — it outputs <b>representations</b>, not new text.</li>
+          </ul>
+        </div>
+        <div class="visual-box">
+          <div class="card sm"><h3>Why "bidirectional" matters</h3><p>"I made a <b>deposit</b> at the <b>bank</b>" vs "I sat on the river <b>bank</b>." BERT uses the words on <b>both sides</b> to disambiguate — perfect for understanding.</p></div>
+          <div class="banner info"><b>Use BERT for:</b> sentiment / topic classification, Named-Entity Recognition, extractive QA, retrieval / embeddings.</div>
+          <div class="banner warn"><b>Don't use BERT for:</b> free-form generation — it has no decoder to write a sequence.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" data-section="concept" id="sC2">
+      <div class="slide-inner stack">
+        <div class="eyebrow">Encoder-only · the roster</div>
+        <h1>The BERT family — same idea, different trade-offs</h1>
+        <table style="width:100%; border-collapse:collapse; font-size:.9rem; margin-top:4px;">
+          <thead><tr>
+            <th style="text-align:left; padding:8px 10px; border:1px solid var(--line); background:var(--paper-2);">Model</th>
+            <th style="text-align:left; padding:8px 10px; border:1px solid var(--line); background:var(--paper-2);">What changed vs BERT</th>
+          </tr></thead>
+          <tbody>
+            <tr><td style="padding:8px 10px;border:1px solid var(--line);"><b>RoBERTa</b></td><td style="padding:8px 10px;border:1px solid var(--line);">Trained longer, more data, dropped Next-Sentence Prediction, dynamic masking → stronger.</td></tr>
+            <tr><td style="padding:8px 10px;border:1px solid var(--line);"><b>DistilBERT</b></td><td style="padding:8px 10px;border:1px solid var(--line);">Distilled: ~40% smaller, ~60% faster, ~97% of the accuracy. Production favourite.</td></tr>
+            <tr><td style="padding:8px 10px;border:1px solid var(--line);"><b>ALBERT</b></td><td style="padding:8px 10px;border:1px solid var(--line);">Parameter sharing + factorized embeddings → far fewer parameters.</td></tr>
+            <tr><td style="padding:8px 10px;border:1px solid var(--line);"><b>DeBERTa</b></td><td style="padding:8px 10px;border:1px solid var(--line);">Disentangled attention + better position encoding → top benchmark scores.</td></tr>
+            <tr><td style="padding:8px 10px;border:1px solid var(--line);"><b>ELECTRA</b></td><td style="padding:8px 10px;border:1px solid var(--line);">Replaced-token detection instead of masking → more sample-efficient pretraining.</td></tr>
+            <tr><td style="padding:8px 10px;border:1px solid var(--line);"><b>ModernBERT</b></td><td style="padding:8px 10px;border:1px solid var(--line);">2024 refresh: longer context (8k), faster, modern training recipe.</td></tr>
+          </tbody>
+        </table>
+        <div class="banner good"><b>Common thread:</b> all are <b>encoders</b> that produce understanding — you add a small task head (a classifier) and fine-tune.</div>
+      </div>
+    </section>
+
+    <!-- SECTION 3 — DECODER / GPT -->
+    <section class="slide" data-section="mech" id="sM1">
+      <div class="slide-inner split">
+        <div class="stack">
+          <div class="eyebrow">Family 2 · Decoder-only</div>
+          <h1>GPT — a stack of decoders that <span class="glow">generates</span> text</h1>
+          <p class="body-text"><b>GPT = decoder blocks stacked</b>, with <b>masked (causal) self-attention</b>: token <i>i</i> can only see tokens <i>≤ i</i>. It predicts the <b>next token</b>, appends it, and repeats — that's autoregressive generation.</p>
+          <ul class="body-text" style="font-size:1rem; margin:0; padding-left:20px;">
+            <li><b>Pretraining:</b> next-token prediction on huge text corpora.</li>
+            <li><b>No separate encoder</b> — the prompt and the output live in the <b>same</b> stream.</li>
+          </ul>
+        </div>
+        <div class="visual-box">
+          <div class="card sm"><h3>Why mask the future?</h3><p>At generation time the future doesn't exist yet. Masking during training forces the model to predict using <b>only the past</b> — exactly the condition it faces when writing.</p></div>
+          <div class="banner info"><b>Use GPT for:</b> chat, open-ended generation, code, abstractive summaries, few-shot / zero-shot tasks via prompting.</div>
+          <div class="banner good"><b>GPT-2 → GPT-3 → GPT-4</b>, plus Llama, Mistral, Mixtral, Qwen, Phi, Code Llama — today's LLMs are almost all decoder-only.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- INTERACTIVE: pick the architecture -->
+    <section class="slide" data-section="mech" id="sPick">
+      <div class="slide-inner stack">
+        <div class="eyebrow">Interactive · decision tool</div>
+        <h1>Pick the architecture for the job</h1>
+        <p class="body-text" style="max-width:860px;">Click a task. The tool reasons about <b>what the task reads and what it writes</b>, then recommends a family. This is exactly the judgment call you'll make in industry.</p>
+        <div class="seg" id="taskSeg" style="margin:2px 0 6px;">
+          <button data-t="sent" class="on">Sentiment of a review</button>
+          <button data-t="ner">Extract names from a doc</button>
+          <button data-t="chat">Build a chatbot</button>
+          <button data-t="code">Autocomplete code</button>
+          <button data-t="trans">Translate EN→FR</button>
+          <button data-t="sum">Summarize a 40-page report</button>
+        </div>
+        <div class="split" style="align-items:start;">
+          <div class="visual-box" style="min-height:220px;">
+            <div class="eyebrow" id="pickFam">Encoder-only · BERT</div>
+            <h3 id="pickModel" style="font-size:1.2rem; margin:2px 0;">—</h3>
+            <p class="body-text" id="pickWhy" style="font-size:.98rem;">—</p>
+          </div>
+          <div class="stack">
+            <div class="card sm"><h3>What it reads</h3><p id="pickReads">—</p></div>
+            <div class="card sm"><h3>What it writes</h3><p id="pickWrites">—</p></div>
+            <div class="banner good" id="pickTag">—</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4 — ENCODER-DECODER / DERIVED -->
+    <section class="slide" data-section="eval" id="sE1">
+      <div class="slide-inner split">
+        <div class="stack">
+          <div class="eyebrow">Family 3 · Encoder-decoder</div>
+          <h1>Keep both halves — the <span class="glow">sequence-to-sequence</span> family</h1>
+          <p class="body-text">The encoder reads the whole input into representations; the decoder generates the output, using <b>cross-attention</b> to look back at the encoder at every step. Ideal when input and output are <b>different sequences</b>.</p>
+          <div class="banner info"><b>Signature tasks:</b> translation, abstractive summarization, long-document → answer. The derived models below mostly differ in their <b>pretraining objective</b>.</div>
+        </div>
+        <div class="visual-box">
+          <div class="card sm"><h3>The cross-attention bridge</h3><p>Decoder query asks <i>"given what I've written so far, which part of the <b>source</b> matters now?"</i> — Q from decoder, <b>K and V from the encoder</b>. That's the link between reading and writing.</p></div>
+          <div class="formula-box" style="font-size:1rem;">source → ENCODER → memory<br/>target ← DECODER ← cross-attn(memory)<span class="sub">Same transformer block, wired so the writer always consults the reader.</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" data-section="eval" id="sE2">
+      <div class="slide-inner stack">
+        <div class="eyebrow">Encoder-decoder · the roster (your assignment's 9 models)</div>
+        <h1>Nine seq2seq models — same shape, different pretraining</h1>
+        <table style="width:100%; border-collapse:collapse; font-size:.85rem; margin-top:2px;">
+          <thead><tr>
+            <th style="text-align:left;padding:7px 9px;border:1px solid var(--line);background:var(--paper-2);">Model</th>
+            <th style="text-align:left;padding:7px 9px;border:1px solid var(--line);background:var(--paper-2);">Pretraining idea</th>
+            <th style="text-align:left;padding:7px 9px;border:1px solid var(--line);background:var(--paper-2);">Best at</th>
+          </tr></thead>
+          <tbody>
+            <tr><td style="padding:6px 9px;border:1px solid var(--line);"><b>Original Transformer</b></td><td style="padding:6px 9px;border:1px solid var(--line);">Supervised translation (the 2017 paper)</td><td style="padding:6px 9px;border:1px solid var(--line);">Machine translation</td></tr>
+            <tr><td style="padding:6px 9px;border:1px solid var(--line);"><b>BART</b></td><td style="padding:6px 9px;border:1px solid var(--line);">Denoising — corrupt text, reconstruct it</td><td style="padding:6px 9px;border:1px solid var(--line);">Summarization, generation</td></tr>
+            <tr><td style="padding:6px 9px;border:1px solid var(--line);"><b>T5</b></td><td style="padding:6px 9px;border:1px solid var(--line);">"Text-to-text" — every task is text in → text out</td><td style="padding:6px 9px;border:1px solid var(--line);">Any task via a prefix</td></tr>
+            <tr><td style="padding:6px 9px;border:1px solid var(--line);"><b>FLAN-T5</b></td><td style="padding:6px 9px;border:1px solid var(--line);">T5 + instruction fine-tuning on 1000s of tasks</td><td style="padding:6px 9px;border:1px solid var(--line);">Zero-shot instructions</td></tr>
+            <tr><td style="padding:6px 9px;border:1px solid var(--line);"><b>PEGASUS</b></td><td style="padding:6px 9px;border:1px solid var(--line);">Mask whole sentences, predict them</td><td style="padding:6px 9px;border:1px solid var(--line);">Abstractive summarization</td></tr>
+            <tr><td style="padding:6px 9px;border:1px solid var(--line);"><b>mBART</b></td><td style="padding:6px 9px;border:1px solid var(--line);">Multilingual denoising</td><td style="padding:6px 9px;border:1px solid var(--line);">Many-to-many translation</td></tr>
+            <tr><td style="padding:6px 9px;border:1px solid var(--line);"><b>mT5</b></td><td style="padding:6px 9px;border:1px solid var(--line);">Multilingual T5 (101 languages)</td><td style="padding:6px 9px;border:1px solid var(--line);">Multilingual text-to-text</td></tr>
+            <tr><td style="padding:6px 9px;border:1px solid var(--line);"><b>MarianMT</b></td><td style="padding:6px 9px;border:1px solid var(--line);">Efficient bilingual translation (OPUS)</td><td style="padding:6px 9px;border:1px solid var(--line);">Fast language-pair translation</td></tr>
+            <tr><td style="padding:6px 9px;border:1px solid var(--line);"><b>LED</b></td><td style="padding:6px 9px;border:1px solid var(--line);">Longformer attention — windows + global tokens</td><td style="padding:6px 9px;border:1px solid var(--line);">Long documents (16k tokens)</td></tr>
+          </tbody>
+        </table>
+        <div class="banner good"><b>Your notebook runs all of these on pretrained checkpoints</b> — real input, real decoded output, no training.</div>
+      </div>
+    </section>
+
+    <!-- INTERACTIVE: family explorer -->
+    <section class="slide" data-section="eval" id="sFam">
+      <div class="slide-inner stack">
+        <div class="eyebrow">Interactive · family explorer</div>
+        <h1>Three families, side by side</h1>
+        <div class="seg" id="famSeg" style="margin:2px 0 8px;">
+          <button data-f="enc" class="on">📖 Encoder-only</button>
+          <button data-f="dec">✍️ Decoder-only</button>
+          <button data-f="ed">🔀 Encoder-decoder</button>
+        </div>
+        <div class="split" style="align-items:start;">
+          <div class="visual-box" style="min-height:230px;">
+            <h3 id="famTitle" style="font-size:1.25rem; margin:0;">—</h3>
+            <p class="body-text" id="famDesc" style="font-size:1rem;">—</p>
+            <div class="banner info" id="famReads">—</div>
+          </div>
+          <div class="stack">
+            <div class="stat-grid">
+              <div class="stat-tile accent"><div class="label">Reads</div><div class="value" id="famDir">—</div></div>
+              <div class="stat-tile"><div class="label">Writes?</div><div class="value" id="famGen">—</div></div>
+            </div>
+            <div class="card sm"><h3>Models</h3><p id="famModels">—</p></div>
+            <div class="card sm"><h3>Good at</h3><p id="famGood">—</p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- NLP tasks glossary -->
+    <section class="slide" data-section="eval" id="sGloss">
+      <div class="slide-inner stack">
+        <div class="eyebrow">Vocabulary · so the tasks make sense</div>
+        <h1>NLP tasks in plain English</h1>
+        <div class="card-grid">
+          <div class="card sm"><h3>Classification</h3><p>Put a whole text in a bucket — e.g. sentiment (pos/neg), topic, spam/not-spam.</p></div>
+          <div class="card sm"><h3>NER</h3><p>Named-Entity Recognition — tag which words are people, places, orgs, dates.</p></div>
+          <div class="card sm"><h3>Extractive QA</h3><p>Answer a question by <b>pointing to a span</b> in a passage (copy the answer out).</p></div>
+          <div class="card sm"><h3>Abstractive summary</h3><p><b>Rewrite</b> a document shorter in new words (not just copy sentences).</p></div>
+          <div class="card sm"><h3>Translation</h3><p>Map a sentence from one language to another, preserving meaning.</p></div>
+          <div class="card sm"><h3>Zero-shot</h3><p>Do a task the model was <b>never fine-tuned on</b>, just from an instruction in the prompt.</p></div>
+          <div class="card sm"><h3>Masked LM</h3><p>Fill in hidden words using both sides of context — how BERT pretrains.</p></div>
+          <div class="card sm"><h3>Autoregressive</h3><p>Generate one token at a time, feeding each output back in — how GPT writes.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Industry reality -->
+    <section class="slide" data-section="eval" id="sInd">
+      <div class="slide-inner split">
+        <div class="stack">
+          <div class="eyebrow">Industry reality</div>
+          <h1>You'll almost never train one from scratch</h1>
+          <p class="body-text">Pretraining a Transformer costs millions. In practice the work splits roughly like this:</p>
+          <div class="stat-grid">
+            <div class="stat-tile accent"><div class="label">Pretrained + fine-tune</div><div class="value">~60%</div></div>
+            <div class="stat-tile"><div class="label">Build/adapt own</div><div class="value">20–30%</div></div>
+            <div class="stat-tile"><div class="label">Prompt an LLM</div><div class="value">10–20%</div></div>
+          </div>
+        </div>
+        <div class="visual-box">
+          <div class="banner good"><b>The skill that pays:</b> knowing which family fits the problem, grabbing the right pretrained checkpoint, and fine-tuning or prompting it — exactly what today's assignment rehearses.</div>
+          <div class="card sm"><h3>Rule of thumb</h3><p>Understand text → <b>encoder</b> (BERT). Generate / chat → <b>decoder</b> (GPT). Transform input→output → <b>encoder-decoder</b> (BART/T5).</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Assignment -->
+    <section class="slide" data-section="eval" id="sAsg">
+      <div class="slide-inner stack">
+        <div class="eyebrow">Daily task · due next session</div>
+        <h1>Assignment — study the Transformer family, run it, write it up</h1>
+        <div class="split" style="align-items:start;">
+          <div class="stack">
+            <div class="card sm"><h3>1 · Run the notebook</h3><p>Inference on pretrained checkpoints for the 9 encoder-decoder models (+ a few encoder-only / decoder-only). <b>Real input, real output</b> — no training, no random tensors.</p></div>
+            <div class="card sm"><h3>2 · Comparative table</h3><p>One row per model: family, layers/params, pretraining objective, original paper task, what it's best at today.</p></div>
+          </div>
+          <div class="stack">
+            <div class="card sm"><h3>3 · Write an article</h3><p>600–900 words explaining the three families and <b>when to pick which</b>, so a teammate new to NLP can follow.</p></div>
+            <div class="card sm"><h3>4 · NLP-task glossary</h3><p>Define every task name you use, in plain English.</p></div>
+            <div class="banner info"><b>Brief + refined industry prompt:</b> <code>Encoder-Decoder-Architectures-Assignment.pdf</code> · <b>Starter:</b> <code>Encoder_DecoderArchitecturesAssignment.ipynb</code></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Recap -->
+    <section class="slide" data-section="eval" id="sEnd">
+      <div class="slide-inner center-col">
+        <div class="eyebrow">Recap</div>
+        <h1 class="kicker-big">Reader · Writer · <span class="glow">Both</span></h1>
+        <p class="body-text" style="max-width:860px;">One Transformer block, stacked three ways. <b>Encoder-only = BERT</b> (understands, bidirectional). <b>Decoder-only = GPT</b> (generates, causal). <b>Encoder-decoder = BART/T5/…</b> (input→output via cross-attention). Pick by asking: <b>what does the task read, and what does it write?</b></p>
+        <div class="banner info" style="max-width:860px;"><b>Next:</b> fine-tuning, prompting, and the modern LLM stack (RAG, agents). Do the assignment to lock in the family map.</div>
+      </div>
+    </section>
+
+  </main>
+
+  <nav class="chrome-bottom">
+    <button class="nav-btn" id="prevBtn" aria-label="Previous slide">‹</button>
+    <div class="progress" id="progress"></div>
+    <div class="slide-counter"><span id="curNum" class="tabular">1</span> / <span id="totalNum" class="tabular">—</span></div>
+    <button class="nav-btn" id="nextBtn" aria-label="Next slide">›</button>
+  </nav>
+
+<script>
+"use strict";
+const $=(s,e=document)=>e.querySelector(s);
+const $$=(s,e=document)=>[...e.querySelectorAll(s)];
+const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+const slideEls=$$('.slide');
+let cur=0;
+const CHAPTERS={why:{num:1,label:'Recap &amp; the split'},concept:{num:2,label:'Encoder = BERT'},mech:{num:3,label:'Decoder = GPT'},eval:{num:4,label:'Enc–Dec &amp; industry'}};
+const onEnter={};
+function buildDots(){const w=$('#progress');w.innerHTML='';let last=null;slideEls.forEach((s,i)=>{if(last!==null&&s.dataset.section!==last){const g=document.createElement('span');g.className='dot gap';w.appendChild(g);}const b=document.createElement('button');b.className='dot';b.setAttribute('aria-label','Go to slide '+(i+1));b.addEventListener('click',()=>goTo(i));w.appendChild(b);last=s.dataset.section;});}
+function goTo(i){i=clamp(i,0,slideEls.length-1);slideEls[cur].classList.remove('active');cur=i;const s=slideEls[cur];s.classList.add('active');document.body.dataset.section=s.dataset.section;const chip=$('#chapterChip'),m=CHAPTERS[s.dataset.section];if(m){chip.style.display='flex';$('#chapterNum').textContent=m.num;$('#chapterLabel').innerHTML=m.label;}else chip.style.display='none';$('#curNum').textContent=cur+1;$('#prevBtn').disabled=cur===0;$('#nextBtn').disabled=cur===slideEls.length-1;$$('.dot:not(.gap)',$('#progress')).forEach((d,idx)=>d.classList.toggle('active',idx===cur));const fn=onEnter[s.id];if(fn)requestAnimationFrame(fn);}
+function next(){if(cur<slideEls.length-1)goTo(cur+1);}
+function prev(){if(cur>0)goTo(cur-1);}
+$('#nextBtn').addEventListener('click',next);$('#prevBtn').addEventListener('click',prev);
+window.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();next();}else if(e.key==='ArrowLeft'){e.preventDefault();prev();}});
+const themeBtn=$('#themeToggle');
+(function(){const t=localStorage.getItem('sv-theme-bg');if(t)document.documentElement.setAttribute('data-theme',t);})();
+themeBtn.addEventListener('click',()=>{const now=document.documentElement.getAttribute('data-theme');const dark=now?now==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;const nt=dark?'light':'dark';document.documentElement.setAttribute('data-theme',nt);localStorage.setItem('sv-theme-bg',nt);});
+
+/* ===== Interactive 1: pick the architecture ===== */
+const PICK={
+  sent:{fam:'Encoder-only · BERT',model:'BERT / DistilBERT + classifier head',reads:'The whole review at once, both directions.',writes:'A single label (positive / negative) — no new text.',why:'Sentiment is understanding, not generation. An encoder reads the full context and a small head maps it to a class.',tag:'✅ Encoder-only'},
+  ner:{fam:'Encoder-only · BERT',model:'BERT / RoBERTa token classifier',reads:'Every token with full left+right context.',writes:'A tag per token (PERSON / ORG / …).',why:'Tagging each word needs rich bidirectional context — a textbook encoder job.',tag:'✅ Encoder-only'},
+  chat:{fam:'Decoder-only · GPT',model:'GPT / Llama / Mistral',reads:'The running conversation (prompt so far).',writes:'The next tokens, one at a time, autoregressively.',why:'Open-ended generation = decoder. It continues the stream causally.',tag:'✅ Decoder-only'},
+  code:{fam:'Decoder-only · GPT',model:'Code Llama / GPT',reads:'The code written so far.',writes:'The next tokens of code, left-to-right.',why:'Autocomplete is next-token prediction — pure decoder territory.',tag:'✅ Decoder-only'},
+  trans:{fam:'Encoder-decoder',model:'MarianMT / mBART / T5',reads:'The full source sentence in the encoder.',writes:'The target sentence in the decoder, via cross-attention.',why:'Input and output are different sequences — the classic seq2seq case.',tag:'✅ Encoder-decoder'},
+  sum:{fam:'Encoder-decoder',model:'BART / PEGASUS / LED (long docs)',reads:'The whole report (LED handles up to 16k tokens).',writes:'A fresh, shorter summary in new words.',why:'Read a long input, generate a different shorter output → encoder-decoder.',tag:'✅ Encoder-decoder'}
+};
+let pickT='sent';
+function drawPick(){const d=PICK[pickT];$('#pickFam').textContent=d.fam;$('#pickModel').textContent=d.model;$('#pickReads').textContent=d.reads;$('#pickWrites').textContent=d.writes;$('#pickWhy').textContent=d.why;$('#pickTag').textContent=d.tag;$$('#taskSeg button').forEach(b=>b.classList.toggle('on',b.dataset.t===pickT));}
+$$('#taskSeg button').forEach(b=>b.addEventListener('click',()=>{pickT=b.dataset.t;drawPick();}));
+onEnter['sPick']=drawPick;
+
+/* ===== Interactive 2: family explorer ===== */
+const FAM={
+  enc:{title:'Encoder-only — the reader',desc:'Stacks of encoder blocks with bidirectional self-attention. Produces representations, not text.',reads:'Reads the whole input at once, in both directions.',dir:'Both ways',gen:'No',models:'BERT, RoBERTa, DistilBERT, ALBERT, DeBERTa, ELECTRA, ModernBERT',good:'Classification, NER, extractive QA, embeddings / retrieval.'},
+  dec:{title:'Decoder-only — the writer',desc:'Stacks of decoder blocks with masked (causal) self-attention. Generates one token at a time.',reads:'Reads only the past (left-to-right, future masked).',dir:'Left→right',gen:'Yes',models:'GPT-2/3/4, Llama, Mistral, Mixtral, Qwen, Phi, Code Llama',good:'Chat, open generation, code, summaries, zero/few-shot via prompts.'},
+  ed:{title:'Encoder-decoder — reader briefs writer',desc:'Encoder reads the input; decoder generates the output using cross-attention back to the encoder.',reads:'Encoder reads all input; decoder writes with cross-attention.',dir:'In: both · Out: left→right',gen:'Yes',models:'Original Transformer, BART, T5, FLAN-T5, PEGASUS, mBART, mT5, MarianMT, LED',good:'Translation, abstractive summarization, long-doc → answer.'}
+};
+let famK='enc';
+function drawFam(){const d=FAM[famK];$('#famTitle').textContent=d.title;$('#famDesc').textContent=d.desc;$('#famReads').textContent=d.reads;$('#famDir').textContent=d.dir;$('#famGen').textContent=d.gen;$('#famModels').textContent=d.models;$('#famGood').textContent=d.good;$$('#famSeg button').forEach(b=>b.classList.toggle('on',b.dataset.f===famK));}
+$$('#famSeg button').forEach(b=>b.addEventListener('click',()=>{famK=b.dataset.f;drawFam();}));
+onEnter['sFam']=drawFam;
+
+buildDots();
+$('#totalNum').textContent=slideEls.length;
+const dl=parseInt(new URLSearchParams(location.search).get('slide'),10);
+goTo(Number.isFinite(dl)?dl-1:0);
+</script>
+</body>
+</html>

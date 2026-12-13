@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Code Explanation · Encoder-Decoder Inference Notebook</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root{ --paper:#F6F0E1; --paper-2:#EDE3CC; --paper-3:#E4D8BC; --ink:#20283A; --ink-soft:#4E5670; --ink-faint:#7C7A63; --line: rgba(32,40,58,.16); --accent:#6B4FA0; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+  @media (prefers-color-scheme: dark){ :root{ --paper:#161A24; --paper-2:#1E2432; --paper-3:#272E40; --ink:#EFE9DA; --ink-soft:#B9BECC; --ink-faint:#8C8F7E; --line: rgba(239,233,218,.16); --accent:#B49AE0; } }
+  *{box-sizing:border-box;}
+  body{ margin:0; font-family:var(--font); background:var(--paper); color:var(--ink); -webkit-font-smoothing:antialiased; line-height:1.6; }
+  .wrap{max-width:860px; margin:0 auto; padding:clamp(24px,5vw,56px) clamp(18px,4vw,32px) 80px;}
+  .kicker{font-size:.76rem; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:var(--accent);}
+  h1{font-size:clamp(1.7rem,4vw,2.4rem); font-weight:900; letter-spacing:-0.01em; margin:8px 0 6px;}
+  .subtitle{color:var(--ink-soft); font-size:1rem; margin-bottom:8px;}
+  .pdf-link{display:inline-flex; align-items:center; gap:8px; margin:14px 10px 24px 0; font-size:.9rem; font-weight:700; color:var(--ink); background:var(--paper-2); border:1px solid var(--line); border-radius:999px; padding:9px 18px; text-decoration:none;}
+  .pdf-link:hover{border-color:var(--accent); color:var(--accent);}
+  h2{font-size:1.3rem; font-weight:900; margin:40px 0 12px; padding-top:16px; border-top:1px solid var(--line);}
+  h2:first-of-type{border-top:none; padding-top:0; margin-top:0;}
+  h3{font-size:1.02rem; font-weight:800; margin:22px 0 8px; color:var(--accent);}
+  p{margin:0 0 12px; color:var(--ink-soft);}
+  p b, li b{color:var(--ink);}
+  ul,ol{margin:0 0 14px; padding-left:22px; color:var(--ink-soft);}
+  li{margin-bottom:6px;}
+  .cell{margin:18px 0;}
+  .cell-tag{font-size:.72rem; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-faint); margin-bottom:4px;}
+  pre{background:#10141c; color:#dfe6f2; border-radius:12px; padding:15px 17px; overflow-x:auto; margin:0 0 10px; font-size:.84rem; line-height:1.55; font-family:var(--mono);}
+  pre code{background:none; padding:0;}
+  pre .cmt{color:#7f8aa0;} pre .kw{color:#c792ea;} pre .str{color:#c3e88d;} pre .fn{color:#82aaff;}
+  code{background:var(--paper-2); border-radius:5px; padding:1px 6px; font-size:.9em; font-family:var(--mono);}
+  .note{background:var(--paper-2); border:1px solid var(--line); border-radius:10px; padding:12px 16px; font-size:.9rem; color:var(--ink-soft); margin:14px 0;}
+  .note b{color:var(--ink);}
+  .note.key{border-left:4px solid var(--accent);}
+  table{width:100%; border-collapse:collapse; margin:14px 0 18px; font-size:.86rem;}
+  th,td{padding:7px 9px; text-align:left; border:1px solid var(--line); vertical-align:top;}
+  th{background:var(--paper-2); font-weight:800; font-size:.72rem; text-transform:uppercase; color:var(--ink-soft);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">Day 45 · Code Explanation · Generative AI</div>
+  <h1>Encoder-Decoder Inference Notebook — line by line</h1>
+  <p class="subtitle">A walkthrough of <code>Encoder_DecoderArchitecturesAssignment.ipynb</code>: how to load a pretrained seq2seq checkpoint from Hugging Face and run <b>real inference</b> on it — nine encoder-decoder models, one shared helper. No training, no random tensors.</p>
+  <a class="pdf-link" href="Encoder_DecoderArchitecturesAssignment.ipynb" target="_blank">📓 Open the notebook</a>
+  <a class="pdf-link" href="Encoder-Decoder-Architectures-Assignment.pdf" target="_blank">📄 Assignment brief</a>
+  <a class="pdf-link" href="classwork-notes.html" target="_blank">📝 Classwork notes</a>
+
+  <h2>The big picture</h2>
+  <p>Every model here is an <b>encoder-decoder</b>: the encoder reads an input passage, the decoder generates an output token-by-token using cross-attention. Hugging Face exposes them all through one class — <code>AutoModelForSeq2SeqLM</code> — so a single helper runs most of them. A few (mBART, LED) need extra arguments, shown separately.</p>
+  <div class="note key"><b>Pattern to remember:</b> <code>tokenizer(text)</code> → <code>model.generate(...)</code> → <code>tokenizer.decode(ids)</code>. Text in, token IDs through the model, text back out.</div>
+
+  <h2>Cell 0–1 · Install &amp; import</h2>
+  <div class="cell">
+    <div class="cell-tag">Setup</div>
+<pre><code><span class="cmt"># GPU-friendly deep-learning stack + Hugging Face</span>
+!pip install torch transformers sentencepiece
+
+<span class="kw">import</span> torch
+<span class="kw">from</span> transformers <span class="kw">import</span> (
+    AutoModelForSeq2SeqLM,   <span class="cmt"># loads ANY encoder-decoder model by name</span>
+    AutoTokenizer,           <span class="cmt"># matching tokenizer for that model</span>
+    MBart50TokenizerFast,    <span class="cmt"># mBART needs its own tokenizer class</span>
+    MBartForConditionalGeneration,
+)</code></pre>
+  </div>
+  <ul>
+    <li><b>transformers</b> — Hugging Face library of pretrained models.</li>
+    <li><b>sentencepiece</b> — the sub-word tokenizer several of these models use (T5, mBART, …).</li>
+    <li><b>Auto*</b> classes — you pass a checkpoint name and they fetch the right architecture and weights automatically.</li>
+  </ul>
+
+  <h2>Cell 2 · The shared helper</h2>
+  <div class="cell">
+    <div class="cell-tag">The one function that runs most models</div>
+<pre><code>device = <span class="str">"cuda"</span> <span class="kw">if</span> torch.cuda.is_available() <span class="kw">else</span> <span class="str">"cpu"</span>
+
+<span class="kw">def</span> <span class="fn">generate_text</span>(model_name, sample_passage, max_new_tokens=100):
+  tokenizer = AutoTokenizer.from_pretrained(model_name)
+  model = AutoModelForSeq2SeqLM.from_pretrained(model_name).to(device)
+  model.eval()                                   <span class="cmt"># inference mode (no dropout)</span>
+  inputs = tokenizer(sample_passage, return_tensors=<span class="str">"pt"</span>, truncation=True).to(device)
+  <span class="kw">with</span> torch.no_grad():                            <span class="cmt"># no gradients → faster, less memory</span>
+    output_ids = model.generate(**inputs, max_new_tokens=max_new_tokens)
+  <span class="kw">return</span> tokenizer.decode(output_ids[<span class="str">0</span>])</code></pre>
+  </div>
+  <table>
+    <thead><tr><th>Line</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>device = cuda/cpu</code></td><td>Use the GPU if Colab gave you one; otherwise CPU.</td></tr>
+      <tr><td><code>AutoTokenizer.from_pretrained</code></td><td>Downloads the tokenizer that matches the checkpoint (same vocab it was trained with).</td></tr>
+      <tr><td><code>AutoModelForSeq2SeqLM.from_pretrained</code></td><td>Downloads the encoder-decoder weights and builds the model.</td></tr>
+      <tr><td><code>model.eval()</code> + <code>torch.no_grad()</code></td><td>Inference mode — disables dropout and gradient tracking.</td></tr>
+      <tr><td><code>tokenizer(...)</code></td><td>Text → integer token IDs (as PyTorch tensors, <code>return_tensors="pt"</code>).</td></tr>
+      <tr><td><code>model.generate(...)</code></td><td>Runs the decoder autoregressively — produces up to <code>max_new_tokens</code> output IDs.</td></tr>
+      <tr><td><code>tokenizer.decode(...)</code></td><td>Output IDs → readable text.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Cells 2–5 · Models that use the helper</h2>
+  <h3>① BART — abstractive summarization</h3>
+<pre><code><span class="fn">generate_text</span>(<span class="str">"facebook/bart-large-cnn"</span>, sample_passage, max_new_tokens=<span class="str">45</span>)</code></pre>
+  <p>BART (fine-tuned on CNN/DailyMail) <b>rewrites</b> the passage into a short summary in new words. Denoising pretraining makes it a strong summarizer.</p>
+
+  <h3>② T5 — translation via a task prefix</h3>
+<pre><code><span class="fn">generate_text</span>(<span class="str">"t5-base"</span>,
+    <span class="str">"translate English to German: Encoder-decoder models translate text using attention."</span>,
+    max_new_tokens=<span class="str">45</span>)</code></pre>
+  <p>T5 is <b>text-to-text</b>: you tell it the task with a <b>prefix</b> inside the input (<code>"translate English to German:"</code>). The same model summarizes, translates, or answers depending on the prefix.</p>
+
+  <h3>③ FLAN-T5 — zero-shot instruction following</h3>
+<pre><code><span class="fn">generate_text</span>(<span class="str">"google/flan-t5-base"</span>,
+    <span class="str">"Classify the sentiment ... as positive, neutral, or negative: The documentation was clear ..."</span>,
+    max_new_tokens=<span class="str">20</span>)</code></pre>
+  <div class="note"><b>Zero-shot classification:</b> FLAN-T5 was never fine-tuned on <i>your</i> sentiment task, yet it follows the instruction in the prompt. That's the payoff of instruction tuning.</div>
+
+  <h3>④ PEGASUS — abstractive summarization</h3>
+<pre><code><span class="fn">generate_text</span>(<span class="str">"google/pegasus-xsum"</span>, passage, max_new_tokens=<span class="str">45</span>)</code></pre>
+  <p>PEGASUS pretrains by masking <b>whole sentences</b> and predicting them — an objective tuned specifically for summarization.</p>
+
+  <h2>Cells 6–8 · mBART-50 — needs special handling</h2>
+  <div class="cell">
+    <div class="cell-tag">Many-to-many translation (English → French)</div>
+<pre><code>mbart_ckpt = <span class="str">"facebook/mbart-large-50-many-to-many-mmt"</span>
+mbart_tok = MBart50TokenizerFast.from_pretrained(mbart_ckpt)
+mbart_model = MBartForConditionalGeneration.from_pretrained(mbart_ckpt).to(device)
+mbart_tok.src_lang = <span class="str">"en_XX"</span>                         <span class="cmt"># tell it the source language</span>
+mbart_inputs = mbart_tok(<span class="str">"Encoder-decoder models support translation ..."</span>, return_tensors=<span class="str">"pt"</span>).to(device)
+mbart_ids = mbart_model.generate(**mbart_inputs,
+      forced_bos_token_id=mbart_tok.lang_code_to_id[<span class="str">"fr_XX"</span>],  <span class="cmt"># force French output</span>
+      max_new_tokens=<span class="str">45</span>)
+mbart_tok.decode(mbart_ids[<span class="str">0</span>], skip_special_tokens=<span class="str">True</span>)</code></pre>
+  </div>
+  <ul>
+    <li><b>Why special?</b> mBART handles many languages, so you must state the <b>source language</b> (<code>src_lang</code>) and <b>force the target language</b> with <code>forced_bos_token_id</code> — the first generated token picks the output language.</li>
+    <li><code>skip_special_tokens=True</code> strips markers like <code>&lt;s&gt;</code> and the language token from the output.</li>
+  </ul>
+  <div class="note"><b>Cells 6–7</b> just upgrade <code>protobuf</code> / <code>sentencepiece</code> so the mBART tokenizer loads cleanly on Colab.</div>
+
+  <h2>Cells 9–10 · mT5 &amp; MarianMT</h2>
+<pre><code><span class="cmt"># mT5 — multilingual text-to-text (101 languages)</span>
+<span class="fn">generate_text</span>(<span class="str">"google/mt5-base"</span>, passage, max_new_tokens=<span class="str">45</span>)
+
+<span class="cmt"># MarianMT — fast bilingual translation (English → Spanish)</span>
+<span class="fn">generate_text</span>(<span class="str">"Helsinki-NLP/opus-mt-en-es"</span>,
+    <span class="str">"Encoder-decoder models support translation across many languages."</span>, max_new_tokens=<span class="str">45</span>)</code></pre>
+  <p>Both fit the shared helper. <b>MarianMT</b> (from the OPUS project) is a small, fast model trained per language pair — great when you need one direction quickly.</p>
+
+  <h2>Cells 11–12 · LED — long documents</h2>
+  <div class="cell">
+    <div class="cell-tag">Longformer Encoder-Decoder — global attention</div>
+<pre><code>led_ckpt = <span class="str">"allenai/led-base-16384"</span>
+led_tok = AutoTokenizer.from_pretrained(led_ckpt)
+led_model = AutoModelForSeq2SeqLM.from_pretrained(led_ckpt).to(device)
+led_inputs = led_tok(passage, return_tensors=<span class="str">"pt"</span>).to(device)
+global_attention_mask = torch.zeros_like(led_inputs[<span class="str">"attention_mask"</span>])
+global_attention_mask[:, <span class="str">0</span>] = <span class="str">1</span>                    <span class="cmt"># token 0 attends globally</span>
+led_ids = led_model.generate(led_inputs[<span class="str">"input_ids"</span>],
+      attention_mask=led_inputs[<span class="str">"attention_mask"</span>],
+      global_attention_mask=global_attention_mask,
+      max_new_tokens=<span class="str">45</span>)</code></pre>
+  </div>
+  <ul>
+    <li><b>Why LED is different:</b> full self-attention is O(n²), so it blows up on long inputs. LED uses <b>local windowed attention</b> for most tokens and <b>global attention</b> for a few important ones.</li>
+    <li><code>global_attention_mask[:, 0] = 1</code> — mark token 0 (the start token) as a <b>global</b> token so it can see, and be seen by, the whole sequence. Position embeddings extend to 16,384 tokens.</li>
+    <li><b>Cell 12</b> loads an LFQA-tuned LED to answer a question over a long context — same idea, a long-form QA checkpoint.</li>
+  </ul>
+  <div class="note key"><b>Takeaway:</b> most models share the exact same <code>tokenize → generate → decode</code> flow. The exceptions (mBART language codes, LED global attention) exist because of what the model needs to know — a translation target or a long-context attention pattern.</div>
+
+  <h2>Your deliverables</h2>
+  <ol>
+    <li>Run every cell and capture the <b>real decoded output</b> for each model.</li>
+    <li>Build the <b>comparative table</b> (family, layers/params, pretraining objective, original task, best-at).</li>
+    <li>Write the <b>600–900 word article</b> on the three families and when to pick which.</li>
+    <li>Add the <b>NLP-task glossary</b> in plain English.</li>
+  </ol>
+  <div class="note"><b>See also:</b> <a href="transformers-bert-gpt-textbook-notes.html">Reference notes</a> for the family diagrams and the <a href="transformers-bert-gpt-slides.html">interactive deck</a> for the architecture picker.</div>
+</div>
+</body>
+</html>
