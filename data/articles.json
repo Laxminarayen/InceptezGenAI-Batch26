@@ -1,5 +1,20 @@
 [
   {
+    "id": "mxsj8gjorkvx0g",
+    "author": "asennakesavan",
+    "authorAvatar": "https://avatars.githubusercontent.com/u/70847960?v=4",
+    "title": "The Transformer Family: Encoder, Decoder & Encoder–Decoder",
+    "body": "Transformers are a family of neural network architectures used for language tasks. They all rely on attention, a mechanism that lets the model weigh how different parts of the input relate to one another. But Transformers are arranged in different ways, and those arrangements suit different kinds of problems.\nThe three common families are encoder-only, decoder-only, and encoder–decoder. A useful way to distinguish them is to ask: Does the model mainly need to understand an input, generate a continuation, or turn one sequence into another?\n**Encoder:Build a rich understanding of the input**\nEncoders looks at entire input bidirectionally means that when creating representation of every word it is allowed to use all information before it and all words after it through self attention.encoders learns contextual representation of words which helps it to group similar words.This is why encoder models are good at understanding text.\nEncoder models are commonly used for below tasks:\n![image](https://raw.githubusercontent.com/Laxminarayen/InceptezGenAI-Batch26/main/data/uploads/articles/mxshvfalqv0yct-image.jpg)\n\nBERT and RoBERTa are well-known encoder-only models. Choose this family when you need to label, compare, or extract information from text, especially when understanding the full input matters.\n\n**Decoder: Generate a continuation**\nA decoder-only Transformer generates text one token at a time. It uses causal (masked) self-attention, so when predicting the next token, it can look at earlier tokens but not future ones.It is unidirectional always left to right.\nDuring training, it typically learns next-token prediction. During generation, it repeatedly predicts a likely next token, appends it to the input, and continues. This design is used for text generation, chat, and code completion.\nDecoder models are commonly used for:\n![image](https://raw.githubusercontent.com/Laxminarayen/InceptezGenAI-Batch26/main/data/uploads/articles/mxshyfiluzpgt9-image.jpg)\n\n\nGPT-style models are decoder-only. Choose this family when the main requirement is flexible generation, particularly when one model should respond to many kinds of prompts.\n**Encoder - Decoder:**\nAn encoder decoder transformer first reads the full input sentence with its encoder and produce contextual representation.Its decoder then generate output one token at a time,using encoder contextual representation and decoder token it has already produced.\nEncoder representation of input sequence,accessed through cross attention.\nPreviously generated output tokens,processed through casual self attention.\nFor a translation,the encoder representation carry information about the source sentence,while the generated tokens provides the translation so far.\nThis design is a natural fit for tasks where an input sequence is paired with a related output sequence:\n\n![image](https://raw.githubusercontent.com/Laxminarayen/InceptezGenAI-Batch26/main/data/uploads/articles/mxshmemgmwsee3-image.jpg)\n\n\n**How to choose**\nStart with the shape of your task:\n- If you need to understand or label the whole input, consider an encoder-only model.\n- If you need to generate flexible text from a prompt, consider a decoder-only model.\n- If you need to convert one sequence into another, consider an encoder–decoder model.",
+    "classTag": "",
+    "topics": [
+      "gen ai",
+      "transformer architecture"
+    ],
+    "createdAt": "2026-12-18T05:13:07.524Z",
+    "likes": [],
+    "comments": []
+  },
+  {
     "id": "mxrnz1ty3zfjph",
     "author": "priyadj309-kim",
     "authorAvatar": "https://avatars.githubusercontent.com/u/308773191?v=4",
