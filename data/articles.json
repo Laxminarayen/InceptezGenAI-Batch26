@@ -1,5 +1,17 @@
 [
   {
+    "id": "mxtpfsx8t5ke7h",
+    "author": "Malini-Sekar",
+    "authorAvatar": "https://avatars.githubusercontent.com/u/308294651?v=4",
+    "title": "The Transformer Family — Encoder, Decoder and Encoder–Decoder Architectures",
+    "body": "A comprehensive research study covering 24 Transformer models, architectural comparisons, pretraining objectives, real-world applications, practical inference results and an NLP glossary.\n\nResearch Report: https://drive.google.com/file/d/18X5MiMuHOEYzq5ewpZB4rrZdDbZn6ziA/view?usp=drive_link\n\nPractical Implementation: https://colab.research.google.com/drive/1ENCgNjEYknYok0gxrVXJzsntKoiU_xIB?usp=drive_link",
+    "classTag": "",
+    "topics": [],
+    "createdAt": "2026-12-19T00:54:34.028Z",
+    "likes": [],
+    "comments": []
+  },
+  {
     "id": "mxtcvcqff9jb76",
     "author": "saranya1325",
     "authorAvatar": "https://avatars.githubusercontent.com/u/308866614?v=4",
