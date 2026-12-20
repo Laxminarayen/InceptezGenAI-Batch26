@@ -33,6 +33,7 @@ Welcome to the official reference repository for **Inceptez GenAI Batch 26**. Th
 - [Day 25: Decision Trees Part 2 & Hands-on](#day-25)
 - [Day 26: Multiclass Classification & Softmax](#day-26)
 - [Day 27: Class Imbalance, F1 Score & SMOTE](#day-27)
+- [Day 46: Project — Retrieval-augmented IT Service Resolution & GPT Evolution](#day-46)
 - [Daily Tasks — Checking Completion (For Evaluators)](#daily-tasks-evaluators)
 - [Assignments](#assignments)
 
@@ -467,6 +468,24 @@ A full end-to-end assignment applying the same skills to a new dataset: cleaning
 - **Classwork Notebook:** [`27. Class Imbalance-F1Score-SMOTE/Classwork_MachineMaintenancePrediction.ipynb`](27.%20Class%20Imbalance-F1Score-SMOTE/Classwork_MachineMaintenancePrediction.ipynb) — live in-class build: cleaning Target/Failure-Type mismatches, then Logistic Regression, KNN, and Decision Tree with SMOTE
 - **Dataset:** [`27. Class Imbalance-F1Score-SMOTE/predictive_maintenance.csv`](27.%20Class%20Imbalance-F1Score-SMOTE/predictive_maintenance.csv)
 - **Streamlit app requirements:** [`27. Class Imbalance-F1Score-SMOTE/requirements.txt`](27.%20Class%20Imbalance-F1Score-SMOTE/requirements.txt)
+
+---
+
+<a name="day-46"></a>
+## 🗓️ Day 46: Project — Retrieval-augmented IT Service Resolution & GPT Evolution (20-Dec-2026)
+
+### Highlights
+- GPT evolution, causal attention, prompting and instruction alignment.
+- ITResolve: question-to-question retrieval using BGE Small and grounded abstractive answer generation.
+- GenAI-assisted development: dataset validation, model comparison, code generation, CUDA debugging and retrieval evaluation (Recall@5, MRR@10, nDCG@10).
+
+### Resources
+- [Class portal — Day 46](https://laxminarayen.github.io/InceptezGenAI-Batch26/index.html#c46)
+- [📝 Classwork Notes](46.%20Project%20-%20Retrieval-augmented%20IT%20service%20resolution%20and%20GPT%20evolution/classwork-notes.html)
+- [🛠️ ITResolve Project & GenAI Workflow](46.%20Project%20-%20Retrieval-augmented%20IT%20service%20resolution%20and%20GPT%20evolution/itresolve-project.html)
+- [📄 GPT Evolution — Handwritten Notes](46.%20Project%20-%20Retrieval-augmented%20IT%20service%20resolution%20and%20GPT%20evolution/HandwritenNotes-GPT-Evolution.pdf)
+- [📄 Transformer Revision — Handwritten Notes](46.%20Project%20-%20Retrieval-augmented%20IT%20service%20resolution%20and%20GPT%20evolution/HandwrittenNotes.pdf)
+- [📄 ITResolve Prompt Engineering Framework](46.%20Project%20-%20Retrieval-augmented%20IT%20service%20resolution%20and%20GPT%20evolution/ITResolve_Prompt_Engineering_Framework.pdf)
 
 ---
 

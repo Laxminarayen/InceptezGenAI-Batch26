@@ -34,6 +34,7 @@
     "25 · Decision Trees Part 2 & Hands-on",
     "26 · Multiclass Classification & Softmax",
     "27 · Class Imbalance, F1 Score & SMOTE",
+    "46 · Retrieval-augmented IT Service Resolution & GPT Evolution",
   ];
 
   function escapeHtml(str) {

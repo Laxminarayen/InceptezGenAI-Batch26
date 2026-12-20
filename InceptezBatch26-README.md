@@ -9,6 +9,7 @@ Welcome to the official reference repository for **Inceptez GenAI Batch 26**. Th
 
 - [Day 0: Orientation & Introduction](#day-0-orientation--introduction)
 - [Day 1: Introduction to Data Science & Python](#day-1-introduction-to-data-science--python)
+- [Day 46: Project — Retrieval-augmented IT Service Resolution & GPT Evolution](#day-46)
 
 ---
 
@@ -51,6 +52,24 @@ Welcome to the official reference repository for **Inceptez GenAI Batch 26**. Th
 
 #### Project: First Python Notebook
 - [`01. Introduction-to-DataScience-Why-python/FirstPythonNotebook.ipynb`](01.%20Introduction-to-DataScience-Why-python/FirstPythonNotebook.ipynb)
+
+---
+
+<a name="day-46"></a>
+## 🗓️ Day 46: Project — Retrieval-augmented IT Service Resolution & GPT Evolution (20-Dec-2026)
+
+### Highlights
+- GPT evolution, causal attention, prompting and instruction alignment.
+- ITResolve: question-to-question retrieval using BGE Small and grounded abstractive answer generation.
+- GenAI-assisted development: dataset validation, model comparison, code generation, CUDA debugging and retrieval evaluation (Recall@5, MRR@10, nDCG@10).
+
+### Resources
+- [Class portal — Day 46](https://laxminarayen.github.io/InceptezGenAI-Batch26/index.html#c46)
+- [📝 Classwork Notes](46.%20Project%20-%20Retrieval-augmented%20IT%20service%20resolution%20and%20GPT%20evolution/classwork-notes.html)
+- [🛠️ ITResolve Project & GenAI Workflow](46.%20Project%20-%20Retrieval-augmented%20IT%20service%20resolution%20and%20GPT%20evolution/itresolve-project.html)
+- [📄 GPT Evolution — Handwritten Notes](46.%20Project%20-%20Retrieval-augmented%20IT%20service%20resolution%20and%20GPT%20evolution/HandwritenNotes-GPT-Evolution.pdf)
+- [📄 Transformer Revision — Handwritten Notes](46.%20Project%20-%20Retrieval-augmented%20IT%20service%20resolution%20and%20GPT%20evolution/HandwrittenNotes.pdf)
+- [📄 ITResolve Prompt Engineering Framework](46.%20Project%20-%20Retrieval-augmented%20IT%20service%20resolution%20and%20GPT%20evolution/ITResolve_Prompt_Engineering_Framework.pdf)
 
 ---
 
