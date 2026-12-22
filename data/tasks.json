@@ -1,5 +1,18 @@
 [
   {
+    "id": "mxy81z6pach50k",
+    "author": "Laxminarayen",
+    "authorAvatar": "https://avatars.githubusercontent.com/u/42375609?v=4",
+    "title": "Finishing RAG Pipeline",
+    "body": "1. We tried one of the GPT based models from the suggestions that CHATGPT gave us. Try other models\n2. See if we could compare the results of other models \n3. Build a UI for the QA System",
+    "classTag": "",
+    "topics": [],
+    "createdAt": "2026-12-22T04:46:46.369Z",
+    "likes": [],
+    "comments": [],
+    "date": "2026-12-20"
+  },
+  {
     "id": "mxr0r7x3mb89sw",
     "author": "Laxminarayen",
     "authorAvatar": "https://avatars.githubusercontent.com/u/42375609?v=4",
